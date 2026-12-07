@@ -1,4 +1,4 @@
-const CACHE_NAME = 'solar-battery-calc-v3';
+const CACHE_NAME = 'solar-battery-calc-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
 
   const isHtml = event.request.mode === 'navigate' ||
     (event.request.headers.get('accept') || '').includes('text/html');
