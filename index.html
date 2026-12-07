@@ -54,6 +54,7 @@
     .mb-1\.5 { margin-bottom: 0.375rem; }
     .mb-2 { margin-bottom: 0.5rem; }
     .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
     .mb-6 { margin-bottom: 1.5rem; }
     .mt-1 { margin-top: 0.25rem; }
     .mt-1\.5 { margin-top: 0.375rem; }
@@ -270,6 +271,14 @@
       </div>
     </header>
 
+    <!-- Top Deye Cloud Quick Sync Bar -->
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200/80 rounded-2xl px-3.5 py-2.5 shadow-sm">
+      <button id="deyeFetchBtn" type="button" class="deye-btn">
+        <span>🔄 تحديث من Deye Cloud</span>
+      </button>
+      <div id="deyeStatusText" class="text-xs text-slate-500">اسحب نسبة البطارية وقدرة الشحن/التفريغ تلقائياً</div>
+    </div>
+
     <!-- Charge / Discharge Mode Toggle -->
     <div class="mode-pill" role="tablist" aria-label="حالة البطارية">
       <button id="modeChargeBtn" type="button" class="mode-btn active-charge">⚡ شحن البطارية</button>
@@ -301,7 +310,7 @@
       <!-- Visual Battery Bar -->
       <div class="mt-5 pt-4 border-t border-white/15">
         <div class="flex items-center justify-between text-xs text-emerald-50 mb-1.5">
-          <span>مستوى البطارية (اختياري)</span>
+          <span>مستوى البطارية</span>
           <span id="batteryRangeLabel" class="font-bold">من 20% إلى 47.89%</span>
         </div>
         <div class="w-full h-5 bg-slate-900/30 rounded-full overflow-hidden flex p-0.5 border border-white/15">
@@ -370,23 +379,20 @@
       <!-- Current Battery Level (Optional) -->
       <div class="pt-3 border-t border-slate-100">
         <div class="flex items-center justify-between mb-1.5">
-          <label for="currentSocInput" class="text-sm font-bold text-slate-700">نسبة البطارية الحالية (اختياري %)</label>
+          <label for="currentSocInput" class="text-sm font-bold text-slate-700">نسبة البطارية الحالية (%)</label>
           <span id="currentSocDisplay" class="text-sm font-extrabold text-emerald-700 tabular-nums">20%</span>
         </div>
         <input id="currentSocInput" type="range" min="0" max="100" step="1" value="20"
           class="w-full accent-emerald-600 cursor-pointer" />
 
-        <!-- Deye Cloud Sync -->
+        <!-- Deye Cloud Settings (One-time setup) -->
         <div class="deye-box">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <button id="deyeFetchBtn" type="button" class="deye-btn">
-              <span>🔄 جلب النسبة من Deye Cloud</span>
-            </button>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">إعدادات الربط التلقائي</span>
             <button id="deyeSettingsToggle" type="button" class="text-xs font-semibold text-slate-500 hover:text-emerald-700">
               ⚙️ إعداد رابط الوسيط
             </button>
           </div>
-          <div id="deyeStatusText" class="text-xs text-slate-500 mt-1.5 hidden"></div>
           <div id="deyeSettingsPanel" class="hidden mt-2.5 space-y-2">
             <label for="deyeWorkerUrlInput" class="block text-xs font-semibold text-slate-600">رابط Cloudflare Worker الخاص بك:</label>
             <div class="flex gap-2">
@@ -775,9 +781,8 @@
     function showDeyeStatus(msg, isError = false) {
       deyeStatusText.textContent = msg;
       deyeStatusText.className = isError
-        ? 'text-xs text-rose-700 font-semibold mt-1.5'
-        : 'text-xs text-emerald-700 font-semibold mt-1.5';
-      deyeStatusText.classList.remove('hidden');
+        ? 'text-xs text-rose-700 font-semibold'
+        : 'text-xs text-emerald-700 font-semibold';
     }
 
     try {
@@ -829,13 +834,35 @@
         }
         const soc = Math.max(0, Math.min(100, Math.round(Number(data.batterySOC))));
         currentSocInput.value = soc;
-        calculate();
+
+        // Extract total battery power (W -> kW) regardless of source (solar + grid combined)
+        let powerNote = '';
+        const chargeW = data.chargePowerW !== null && data.chargePowerW !== undefined ? Math.abs(Number(data.chargePowerW)) : 0;
+        const dischargeW = data.dischargePowerW !== null && data.dischargePowerW !== undefined ? Math.abs(Number(data.dischargePowerW)) : 0;
+        const netBatteryW = data.batteryPowerW !== null && data.batteryPowerW !== undefined ? Number(data.batteryPowerW) : null;
+
+        if (chargeW > 0 || (netBatteryW !== null && netBatteryW < 0)) {
+          const watts = chargeW > 0 ? chargeW : Math.abs(netBatteryW);
+          const kw = Number((watts / 1000).toFixed(2));
+          powerInput.value = kw;
+          setCalcMode('charge');
+          powerNote = ` | شحن ${kw} ك.و`;
+        } else if (dischargeW > 0 || (netBatteryW !== null && netBatteryW > 0)) {
+          const watts = dischargeW > 0 ? dischargeW : Math.abs(netBatteryW);
+          const kw = Number((watts / 1000).toFixed(2));
+          powerInput.value = kw;
+          setCalcMode('discharge');
+          powerNote = ` | تفريغ ${kw} ك.و`;
+        } else {
+          calculate();
+        }
+
         let timeNote = '';
         if (data.lastUpdateTime) {
           const d = new Date(Number(data.lastUpdateTime) * 1000);
-          timeNote = ` (آخر قراءة: ${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })})`;
+          timeNote = ` (${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })})`;
         }
-        showDeyeStatus(`تم التحديث: نسبة البطارية الآن ${soc}%${timeNote}`);
+        showDeyeStatus(`البطارية: ${soc}%${powerNote}${timeNote}`);
       } catch (err) {
         const detail = err && err.message ? err.message : '';
         showDeyeStatus(`تعذر الجلب (${detail}). إذا كنت تجرب داخل المعاينة، افتح رابط GitHub Pages مباشرة.`, true);
