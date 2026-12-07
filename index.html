@@ -226,7 +226,9 @@
     body.dark .text-amber-700 { color: #fbbf24; }
     body.dark .hover\:text-slate-900:hover { color: #f8fafc; }
     body.dark #unitHoursBtn.bg-white,
-    body.dark #unitMinsBtn.bg-white { background-color: #334155; color: #34d399; }
+    body.dark #unitMinsBtn.bg-white,
+    body.dark #unitKwBtn.bg-white,
+    body.dark #unitWBtn.bg-white { background-color: #334155; color: #34d399; }
 
     .deye-box { margin-top: 0.75rem; padding: 0.75rem; border-radius: 1rem; background-color: #f8fafc; border: 1px solid #e2e8f0; }
     body.dark .deye-box { background-color: #0f172a; border-color: #334155; }
@@ -343,7 +345,10 @@
       <div>
         <div class="flex items-center justify-between mb-1.5">
           <label id="powerLabel" for="powerInput" class="text-sm font-bold text-slate-700">قدرة الشحن (كيلوواط - kW)</label>
-          <span class="text-xs text-slate-400">مثال: 4 كيلوواط</span>
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <button id="unitKwBtn" type="button" class="px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition">كيلوواط</button>
+            <button id="unitWBtn" type="button" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition">واط</button>
+          </div>
         </div>
         <input id="powerInput" type="number" step="0.1" min="0" value="4"
           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
@@ -468,7 +473,11 @@
     const tableEnergyColEl = document.getElementById('tableEnergyCol');
     const tablePercentColEl = document.getElementById('tablePercentCol');
 
+    const unitKwBtn = document.getElementById('unitKwBtn');
+    const unitWBtn = document.getElementById('unitWBtn');
+
     let durationUnit = 'hours'; // 'hours' | 'minutes'
+    let powerUnit = 'kw'; // 'kw' | 'w'
     let calcMode = 'charge'; // 'charge' | 'discharge'
     let theme = 'light'; // 'light' | 'dark'
 
@@ -497,7 +506,7 @@
         modeBadgeEl.textContent = 'الزيادة المتوقعة في الشحن';
         actionVerbEl.textContent = 'تضيف';
         hourlyRateLabelEl.textContent = 'معدل الزيادة بالساعة';
-        powerLabelEl.textContent = 'قدرة الشحن (كيلوواط - kW)';
+        powerLabelEl.textContent = powerUnit === 'w' ? 'قدرة الشحن (واط - W)' : 'قدرة الشحن (كيلوواط - kW)';
         durationLabelEl.textContent = 'مدة الشحن';
         tableEnergyColEl.textContent = 'الطاقة المضافة';
         tablePercentColEl.textContent = 'الزيادة المئوية';
@@ -508,7 +517,7 @@
         modeBadgeEl.textContent = 'النسبة المستهلكة من البطارية';
         actionVerbEl.textContent = 'تستهلك';
         hourlyRateLabelEl.textContent = 'معدل الاستهلاك بالساعة';
-        powerLabelEl.textContent = 'قدرة التفريغ / الحمل (كيلوواط - kW)';
+        powerLabelEl.textContent = powerUnit === 'w' ? 'قدرة التفريغ / الحمل (واط - W)' : 'قدرة التفريغ / الحمل (كيلوواط - kW)';
         durationLabelEl.textContent = 'مدة التفريغ / التشغيل';
         tableEnergyColEl.textContent = 'الطاقة المستهلكة';
         tablePercentColEl.textContent = 'النسبة المستهلكة';
@@ -559,6 +568,37 @@
       calculate();
     }
 
+    function setPowerUnit(newUnit, convertInput = true) {
+      if (newUnit === powerUnit && convertInput) return;
+      const val = parseFloat(powerInput.value);
+      if (convertInput && Number.isFinite(val)) {
+        if (newUnit === 'w') {
+          powerInput.value = Math.round(val * 1000);
+          powerInput.step = '100';
+        } else {
+          powerInput.value = formatNum(val / 1000, 2);
+          powerInput.step = '0.1';
+        }
+      } else {
+        powerInput.step = newUnit === 'w' ? '100' : '0.1';
+      }
+      powerUnit = newUnit;
+      if (powerUnit === 'kw') {
+        unitKwBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition';
+        unitWBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition';
+        powerLabelEl.textContent = calcMode === 'charge' ? 'قدرة الشحن (كيلوواط - kW)' : 'قدرة التفريغ / الحمل (كيلوواط - kW)';
+      } else {
+        unitWBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition';
+        unitKwBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition';
+        powerLabelEl.textContent = calcMode === 'charge' ? 'قدرة الشحن (واط - W)' : 'قدرة التفريغ / الحمل (واط - W)';
+      }
+      document.querySelectorAll('.power-preset').forEach((btn) => {
+        const kw = parseFloat(btn.dataset.power);
+        btn.textContent = powerUnit === 'w' ? `${Math.round(kw * 1000)} واط` : `${kw} كيلوواط`;
+      });
+      calculate();
+    }
+
     function updatePresetStyles(power, hours) {
       document.querySelectorAll('.power-preset').forEach((btn) => {
         const p = parseFloat(btn.dataset.power);
@@ -591,7 +631,8 @@
       const modeWord = calcMode === 'charge' ? 'شحن' : 'تفريغ';
       const sign = calcMode === 'charge' ? '+' : '-';
       const pctColor = calcMode === 'charge' ? 'text-emerald-700' : 'text-amber-700';
-      tableSubtitleEl.textContent = `${modeWord} ${formatNum(power)} ك.و / بطارية ${formatNum(capacity)} ك.و.س`;
+      const powerStr = powerUnit === 'w' ? `${Math.round(power * 1000)} واط` : `${formatNum(power)} ك.و`;
+      tableSubtitleEl.textContent = `${modeWord} ${powerStr} / بطارية ${formatNum(capacity)} ك.و.س`;
       quickTableBodyEl.innerHTML = rows.map((r) => {
         const kwh = power * r.hours;
         const pct = capacity > 0 ? (kwh / capacity) * 100 : 0;
@@ -607,16 +648,17 @@
 
     function calculate() {
       const capacity = parseFloat(capacityInput.value);
-      const power = parseFloat(powerInput.value);
+      const rawPower = parseFloat(powerInput.value);
       const rawDuration = parseFloat(durationInput.value);
       const currentSoc = parseFloat(currentSocInput.value) || 0;
 
       currentSocDisplayEl.textContent = `${currentSoc}%`;
 
-      if (!Number.isFinite(capacity) || capacity <= 0 || !Number.isFinite(power) || power < 0 || !Number.isFinite(rawDuration) || rawDuration < 0) {
+      if (!Number.isFinite(capacity) || capacity <= 0 || !Number.isFinite(rawPower) || rawPower < 0 || !Number.isFinite(rawDuration) || rawDuration < 0) {
         errorBannerEl.classList.remove('hidden');
         return;
       }
+      const power = powerUnit === 'w' ? rawPower / 1000 : rawPower;
       errorBannerEl.classList.add('hidden');
 
       const hours = durationUnit === 'minutes' ? rawDuration / 60 : rawDuration;
@@ -689,6 +731,7 @@
           power: powerInput.value,
           duration: durationInput.value,
           durationUnit,
+          powerUnit,
           calcMode,
           currentSoc: currentSocInput.value
         }));
@@ -702,6 +745,8 @@
 
     unitHoursBtn.addEventListener('click', () => setUnit('hours'));
     unitMinsBtn.addEventListener('click', () => setUnit('minutes'));
+    unitKwBtn.addEventListener('click', () => setPowerUnit('kw'));
+    unitWBtn.addEventListener('click', () => setPowerUnit('w'));
 
     defaultCapBtn.addEventListener('click', () => {
       capacityInput.value = '14.34';
@@ -717,7 +762,14 @@
 
     resetBtn.addEventListener('click', () => {
       capacityInput.value = '14.34';
+      powerUnit = 'kw';
+      powerInput.step = '0.1';
       powerInput.value = '4';
+      unitKwBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition';
+      unitWBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition';
+      document.querySelectorAll('.power-preset').forEach((btn) => {
+        btn.textContent = `${btn.dataset.power} كيلوواط`;
+      });
       durationUnit = 'hours';
       durationInput.step = '0.1';
       durationInput.value = '1';
@@ -729,7 +781,8 @@
 
     document.querySelectorAll('.power-preset').forEach((btn) => {
       btn.addEventListener('click', () => {
-        powerInput.value = btn.dataset.power;
+        const kw = parseFloat(btn.dataset.power);
+        powerInput.value = powerUnit === 'w' ? Math.round(kw * 1000) : kw;
         calculate();
       });
     });
@@ -754,6 +807,7 @@
       const saved = JSON.parse(localStorage.getItem('solar_calc_state') || 'null');
       if (saved) {
         if (saved.capacity) capacityInput.value = saved.capacity;
+        if (saved.powerUnit === 'w') setPowerUnit('w', false);
         if (saved.power) powerInput.value = saved.power;
         if (saved.durationUnit === 'minutes') {
           durationUnit = 'minutes';
@@ -842,17 +896,17 @@
         const netBatteryW = data.batteryPowerW !== null && data.batteryPowerW !== undefined ? Number(data.batteryPowerW) : null;
 
         if (chargeW > 0 || (netBatteryW !== null && netBatteryW < 0)) {
-          const watts = chargeW > 0 ? chargeW : Math.abs(netBatteryW);
+          const watts = Math.round(chargeW > 0 ? chargeW : Math.abs(netBatteryW));
           const kw = Number((watts / 1000).toFixed(2));
-          powerInput.value = kw;
+          powerInput.value = powerUnit === 'w' ? watts : kw;
           setCalcMode('charge');
-          powerNote = ` | شحن ${kw} ك.و`;
+          powerNote = powerUnit === 'w' ? ` | شحن ${watts} واط` : ` | شحن ${kw} ك.و`;
         } else if (dischargeW > 0 || (netBatteryW !== null && netBatteryW > 0)) {
-          const watts = dischargeW > 0 ? dischargeW : Math.abs(netBatteryW);
+          const watts = Math.round(dischargeW > 0 ? dischargeW : Math.abs(netBatteryW));
           const kw = Number((watts / 1000).toFixed(2));
-          powerInput.value = kw;
+          powerInput.value = powerUnit === 'w' ? watts : kw;
           setCalcMode('discharge');
-          powerNote = ` | تفريغ ${kw} ك.و`;
+          powerNote = powerUnit === 'w' ? ` | تفريغ ${watts} واط` : ` | تفريغ ${kw} ك.و`;
         } else {
           calculate();
         }
