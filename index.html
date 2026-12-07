@@ -188,6 +188,44 @@
       .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
       .sm\:text-5xl { font-size: 3rem; line-height: 1; }
     }
+
+    /* Mode & Theme Styles */
+    .mode-pill { display: grid; grid-template-columns: 1fr 1fr; gap: 0.375rem; background-color: #e2e8f0; padding: 0.25rem; border-radius: 1rem; margin-bottom: 1.25rem; }
+    .mode-btn { padding: 0.625rem 1rem; border-radius: 0.75rem; font-size: 0.875rem; font-weight: 700; transition: all 150ms ease; color: #475569; text-align: center; }
+    .mode-btn.active-charge { background-color: #059669; color: #ffffff; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25); }
+    .mode-btn.active-discharge { background-color: #d97706; color: #ffffff; box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25); }
+    .card-discharge { background-image: linear-gradient(to bottom right, #d97706, #b45309) !important; }
+    .bg-rose-400 { background-color: #fb7185; }
+
+    /* Dark Mode */
+    body.dark { background-color: #0f172a; color: #e2e8f0; }
+    body.dark .text-slate-900 { color: #f8fafc; }
+    body.dark .text-slate-800 { color: #f1f5f9; }
+    body.dark .text-slate-700 { color: #cbd5e1; }
+    body.dark .text-slate-600 { color: #94a3b8; }
+    body.dark .text-slate-500 { color: #94a3b8; }
+    body.dark .text-slate-400 { color: #64748b; }
+    body.dark .bg-white { background-color: #1e293b; }
+    body.dark .bg-slate-50 { background-color: #0f172a; }
+    body.dark .bg-slate-100 { background-color: #0f172a; }
+    body.dark .border-slate-200,
+    body.dark .border-slate-200\/80,
+    body.dark .border-slate-300 { border-color: #334155; }
+    body.dark .border-slate-100 { border-color: #334155; }
+    body.dark .divide-y > tr + tr { border-top-color: #334155; }
+    body.dark input[type="number"] { background-color: #0f172a; color: #f8fafc; }
+    body.dark .mode-pill { background-color: #1e293b; border: 1px solid #334155; }
+    body.dark .mode-btn { color: #94a3b8; }
+    body.dark .mode-btn.active-charge,
+    body.dark .mode-btn.active-discharge { color: #ffffff; }
+    body.dark .hover\:bg-slate-50:hover { background-color: #334155; }
+    body.dark .text-emerald-700 { color: #34d399; }
+    body.dark .text-emerald-800 { color: #6ee7b7; }
+    body.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.15); }
+    body.dark .text-amber-700 { color: #fbbf24; }
+    body.dark .hover\:text-slate-900:hover { color: #f8fafc; }
+    body.dark #unitHoursBtn.bg-white,
+    body.dark #unitMinsBtn.bg-white { background-color: #334155; color: #34d399; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
@@ -205,28 +243,44 @@
           <p class="text-xs sm:text-sm text-slate-500">احسب نسبة الزيادة المئوية في الشحن بناءً على القدرة والوقت</p>
         </div>
       </div>
-      <button id="resetBtn" type="button" class="text-xs font-semibold text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl px-3 py-2 transition shrink-0">
-        إعادة ضبط
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="themeToggleBtn" type="button" aria-label="تبديل المظهر" title="تبديل المظهر (ليلي / نهاري)" class="w-9 h-9 flex items-center justify-center text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl transition">
+          <svg id="iconMoon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <svg id="iconSun" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </button>
+        <button id="resetBtn" type="button" class="text-xs font-semibold text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl px-3 py-2 transition">
+          إعادة ضبط
+        </button>
+      </div>
     </header>
 
+    <!-- Charge / Discharge Mode Toggle -->
+    <div class="mode-pill" role="tablist" aria-label="حالة البطارية">
+      <button id="modeChargeBtn" type="button" class="mode-btn active-charge">⚡ شحن البطارية</button>
+      <button id="modeDischargeBtn" type="button" class="mode-btn">🔋 تفريغ / استهلاك</button>
+    </div>
+
     <!-- Primary Result Card -->
-    <section class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-3xl p-5 sm:p-6 shadow-lg mb-6">
+    <section id="resultCard" class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-3xl p-5 sm:p-6 shadow-lg mb-6 transition-all">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <span class="inline-block text-xs font-semibold bg-white/15 text-emerald-50 px-2.5 py-1 rounded-full mb-2">
+          <span id="modeBadge" class="inline-block text-xs font-semibold bg-white/15 text-emerald-50 px-2.5 py-1 rounded-full mb-2">
             الزيادة المتوقعة في الشحن
           </span>
           <div class="flex items-baseline gap-2">
             <span id="percentGain" class="text-4xl sm:text-5xl font-extrabold tabular-nums">+27.89%</span>
           </div>
           <p id="summaryText" class="text-sm text-emerald-100 mt-1.5">
-            تضيف <strong id="addedKwhText" class="text-white">4.00 كيلوواط ساعي</strong> خلال <strong id="durationText" class="text-white">ساعة واحدة</strong>
+            <span id="actionVerb">تضيف</span> <strong id="addedKwhText" class="text-white">4.00 كيلوواط ساعي</strong> خلال <strong id="durationText" class="text-white">ساعة واحدة</strong>
           </p>
         </div>
 
         <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-3.5 sm:min-w-[180px] border border-white/15">
-          <div class="text-xs text-emerald-100 mb-1">معدل الزيادة بالساعة</div>
+          <div id="hourlyRateLabel" class="text-xs text-emerald-100 mb-1">معدل الزيادة بالساعة</div>
           <div id="hourlyRateText" class="text-xl font-bold tabular-nums">27.89% / ساعة</div>
           <div id="fullChargeTimeText" class="text-xs text-emerald-100 mt-1">من 0% إلى 100%: 3.59 ساعة</div>
         </div>
@@ -267,7 +321,7 @@
       <!-- Charging Power -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
-          <label for="powerInput" class="text-sm font-bold text-slate-700">قدرة الشحن (كيلوواط - kW)</label>
+          <label id="powerLabel" for="powerInput" class="text-sm font-bold text-slate-700">قدرة الشحن (كيلوواط - kW)</label>
           <span class="text-xs text-slate-400">مثال: 4 كيلوواط</span>
         </div>
         <input id="powerInput" type="number" step="0.1" min="0" value="4"
@@ -284,7 +338,7 @@
       <!-- Duration -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
-          <label for="durationInput" class="text-sm font-bold text-slate-700">مدة الشحن</label>
+          <label id="durationLabel" for="durationInput" class="text-sm font-bold text-slate-700">مدة الشحن</label>
           <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
             <button id="unitHoursBtn" type="button" class="px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition">ساعات</button>
             <button id="unitMinsBtn" type="button" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition">دقائق</button>
@@ -327,8 +381,8 @@
           <thead>
             <tr class="border-b border-slate-200 text-xs text-slate-500">
               <th class="py-2 font-semibold">المدة</th>
-              <th class="py-2 font-semibold">الطاقة المضافة</th>
-              <th class="py-2 font-semibold">الزيادة المئوية</th>
+              <th id="tableEnergyCol" class="py-2 font-semibold">الطاقة المضافة</th>
+              <th id="tablePercentCol" class="py-2 font-semibold">الزيادة المئوية</th>
             </tr>
           </thead>
           <tbody id="quickTableBody" class="divide-y divide-slate-100"></tbody>
@@ -362,7 +416,67 @@
     const quickTableBodyEl = document.getElementById('quickTableBody');
     const errorBannerEl = document.getElementById('errorBanner');
 
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const iconMoon = document.getElementById('iconMoon');
+    const iconSun = document.getElementById('iconSun');
+    const modeChargeBtn = document.getElementById('modeChargeBtn');
+    const modeDischargeBtn = document.getElementById('modeDischargeBtn');
+    const resultCardEl = document.getElementById('resultCard');
+    const modeBadgeEl = document.getElementById('modeBadge');
+    const actionVerbEl = document.getElementById('actionVerb');
+    const hourlyRateLabelEl = document.getElementById('hourlyRateLabel');
+    const powerLabelEl = document.getElementById('powerLabel');
+    const durationLabelEl = document.getElementById('durationLabel');
+    const tableEnergyColEl = document.getElementById('tableEnergyCol');
+    const tablePercentColEl = document.getElementById('tablePercentCol');
+
     let durationUnit = 'hours'; // 'hours' | 'minutes'
+    let calcMode = 'charge'; // 'charge' | 'discharge'
+    let theme = 'light'; // 'light' | 'dark'
+
+    function applyTheme(newTheme) {
+      theme = newTheme === 'dark' ? 'dark' : 'light';
+      if (theme === 'dark') {
+        document.body.classList.add('dark');
+        iconMoon.classList.add('hidden');
+        iconSun.classList.remove('hidden');
+      } else {
+        document.body.classList.remove('dark');
+        iconSun.classList.add('hidden');
+        iconMoon.classList.remove('hidden');
+      }
+      try {
+        localStorage.setItem('solar_calc_theme', theme);
+      } catch (e) {}
+    }
+
+    function setCalcMode(newMode) {
+      calcMode = newMode === 'discharge' ? 'discharge' : 'charge';
+      if (calcMode === 'charge') {
+        modeChargeBtn.className = 'mode-btn active-charge';
+        modeDischargeBtn.className = 'mode-btn';
+        resultCardEl.classList.remove('card-discharge');
+        modeBadgeEl.textContent = 'الزيادة المتوقعة في الشحن';
+        actionVerbEl.textContent = 'تضيف';
+        hourlyRateLabelEl.textContent = 'معدل الزيادة بالساعة';
+        powerLabelEl.textContent = 'قدرة الشحن (كيلوواط - kW)';
+        durationLabelEl.textContent = 'مدة الشحن';
+        tableEnergyColEl.textContent = 'الطاقة المضافة';
+        tablePercentColEl.textContent = 'الزيادة المئوية';
+      } else {
+        modeChargeBtn.className = 'mode-btn';
+        modeDischargeBtn.className = 'mode-btn active-discharge';
+        resultCardEl.classList.add('card-discharge');
+        modeBadgeEl.textContent = 'النسبة المستهلكة من البطارية';
+        actionVerbEl.textContent = 'تستهلك';
+        hourlyRateLabelEl.textContent = 'معدل الاستهلاك بالساعة';
+        powerLabelEl.textContent = 'قدرة التفريغ / الحمل (كيلوواط - kW)';
+        durationLabelEl.textContent = 'مدة التفريغ / التشغيل';
+        tableEnergyColEl.textContent = 'الطاقة المستهلكة';
+        tablePercentColEl.textContent = 'النسبة المستهلكة';
+      }
+      calculate();
+    }
 
     function formatNum(n, decimals = 2) {
       if (!Number.isFinite(n)) return '0';
@@ -436,7 +550,10 @@
         { label: 'ساعتان', hours: 2 },
         { label: '3 ساعات', hours: 3 },
       ];
-      tableSubtitleEl.textContent = `شحن ${formatNum(power)} ك.و / بطارية ${formatNum(capacity)} ك.و.س`;
+      const modeWord = calcMode === 'charge' ? 'شحن' : 'تفريغ';
+      const sign = calcMode === 'charge' ? '+' : '-';
+      const pctColor = calcMode === 'charge' ? 'text-emerald-700' : 'text-amber-700';
+      tableSubtitleEl.textContent = `${modeWord} ${formatNum(power)} ك.و / بطارية ${formatNum(capacity)} ك.و.س`;
       quickTableBodyEl.innerHTML = rows.map((r) => {
         const kwh = power * r.hours;
         const pct = capacity > 0 ? (kwh / capacity) * 100 : 0;
@@ -444,7 +561,7 @@
           <tr class="hover:bg-slate-50 cursor-pointer" data-row-hours="${r.hours}">
             <td class="py-2.5 font-semibold text-slate-700">${r.label}</td>
             <td class="py-2.5 text-slate-600"><span class="tabular-nums">${formatFixed(kwh)}</span> ك.و.س</td>
-            <td class="py-2.5 font-bold text-emerald-700"><span class="tabular-nums">+${formatFixed(pct)}%</span></td>
+            <td class="py-2.5 font-bold ${pctColor}"><span class="tabular-nums">${sign}${formatFixed(pct)}%</span></td>
           </tr>
         `;
       }).join('');
@@ -465,40 +582,66 @@
       errorBannerEl.classList.add('hidden');
 
       const hours = durationUnit === 'minutes' ? rawDuration / 60 : rawDuration;
-      const addedKwh = power * hours;
-      const pctGain = (addedKwh / capacity) * 100;
+      const energyKwh = power * hours;
+      const pctDelta = (energyKwh / capacity) * 100;
       const hourlyPct = (power / capacity) * 100;
+      const sign = calcMode === 'charge' ? '+' : '-';
 
-      percentGainEl.textContent = `+${formatFixed(pctGain)}%`;
-      addedKwhTextEl.textContent = `${formatFixed(addedKwh)} كيلوواط ساعي`;
+      percentGainEl.textContent = `${sign}${formatFixed(pctDelta)}%`;
+      addedKwhTextEl.textContent = `${formatFixed(energyKwh)} كيلوواط ساعي`;
       durationTextEl.textContent = describeDuration(hours);
       hourlyRateTextEl.textContent = `${formatFixed(hourlyPct)}% / ساعة`;
 
       if (power > 0) {
-        const hours0to100 = capacity / power;
-        fullChargeTimeTextEl.textContent = `من 0% إلى 100%: ${formatFixed(hours0to100)} ساعة`;
+        const fullHours = capacity / power;
+        fullChargeTimeTextEl.textContent = calcMode === 'charge'
+          ? `من 0% إلى 100%: ${formatFixed(fullHours)} ساعة`
+          : `من 100% إلى 0%: ${formatFixed(fullHours)} ساعة`;
       } else {
-        fullChargeTimeTextEl.textContent = 'أدخل قدرة شحن أكبر من 0';
+        fullChargeTimeTextEl.textContent = calcMode === 'charge'
+          ? 'أدخل قدرة شحن أكبر من 0'
+          : 'أدخل قدرة تفريغ أكبر من 0';
       }
 
-      const rawTargetSoc = currentSoc + pctGain;
-      const cappedTargetSoc = Math.min(100, rawTargetSoc);
-      const barAddedWidth = Math.max(0, cappedTargetSoc - currentSoc);
+      if (calcMode === 'charge') {
+        const rawTargetSoc = currentSoc + pctDelta;
+        const cappedTargetSoc = Math.min(100, rawTargetSoc);
+        const barAddedWidth = Math.max(0, cappedTargetSoc - currentSoc);
 
-      barCurrentEl.style.width = `${currentSoc}%`;
-      barAddedEl.style.width = `${barAddedWidth}%`;
-      batteryRangeLabelEl.textContent = `من ${currentSoc}% إلى ${formatFixed(cappedTargetSoc)}%`;
+        barCurrentEl.style.width = `${currentSoc}%`;
+        barAddedEl.className = 'h-full bg-amber-300 rounded-l-full transition-all duration-300';
+        barAddedEl.style.width = `${barAddedWidth}%`;
+        batteryRangeLabelEl.textContent = `من ${currentSoc}% إلى ${formatFixed(cappedTargetSoc)}%`;
 
-      if (rawTargetSoc > 100 && power > 0) {
-        const neededKwh = ((100 - currentSoc) / 100) * capacity;
-        const hoursToFull = neededKwh / power;
-        overflowNoticeEl.textContent = `ستمتلئ البطارية (100%) خلال ${describeDuration(hoursToFull)} فقط.`;
-        overflowNoticeEl.classList.remove('hidden');
+        if (rawTargetSoc > 100 && power > 0) {
+          const neededKwh = ((100 - currentSoc) / 100) * capacity;
+          const hoursToFull = neededKwh / power;
+          overflowNoticeEl.textContent = `ستمتلئ البطارية (100%) خلال ${describeDuration(hoursToFull)} فقط.`;
+          overflowNoticeEl.classList.remove('hidden');
+        } else {
+          overflowNoticeEl.classList.add('hidden');
+        }
       } else {
-        overflowNoticeEl.classList.add('hidden');
+        const rawTargetSoc = currentSoc - pctDelta;
+        const flooredTargetSoc = Math.max(0, rawTargetSoc);
+        const barConsumedWidth = Math.max(0, currentSoc - flooredTargetSoc);
+
+        barCurrentEl.style.width = `${flooredTargetSoc}%`;
+        barAddedEl.className = 'h-full bg-rose-400 rounded-l-full transition-all duration-300';
+        barAddedEl.style.width = `${barConsumedWidth}%`;
+        batteryRangeLabelEl.textContent = `من ${currentSoc}% إلى ${formatFixed(flooredTargetSoc)}%`;
+
+        if (rawTargetSoc < 0 && power > 0) {
+          const availableKwh = (currentSoc / 100) * capacity;
+          const hoursToEmpty = availableKwh / power;
+          overflowNoticeEl.textContent = `ستفرغ البطارية (0%) خلال ${describeDuration(hoursToEmpty)} فقط.`;
+          overflowNoticeEl.classList.remove('hidden');
+        } else {
+          overflowNoticeEl.classList.add('hidden');
+        }
       }
 
-      formulaTextEl.textContent = `(${formatNum(power)} × ${formatNum(hours, 2)} ÷ ${formatNum(capacity)}) × 100 = ${formatFixed(pctGain)}%`;
+      formulaTextEl.textContent = `(${formatNum(power)} × ${formatNum(hours, 2)} ÷ ${formatNum(capacity)}) × 100 = ${formatFixed(pctDelta)}%`;
 
       updatePresetStyles(power, hours);
       renderQuickTable(capacity, power);
@@ -508,6 +651,7 @@
           power: powerInput.value,
           duration: durationInput.value,
           durationUnit,
+          calcMode,
           currentSoc: currentSocInput.value
         }));
       } catch (e) {}
@@ -525,6 +669,13 @@
       capacityInput.value = '14.34';
       calculate();
     });
+
+    themeToggleBtn.addEventListener('click', () => {
+      applyTheme(theme === 'light' ? 'dark' : 'light');
+    });
+
+    modeChargeBtn.addEventListener('click', () => setCalcMode('charge'));
+    modeDischargeBtn.addEventListener('click', () => setCalcMode('discharge'));
 
     resetBtn.addEventListener('click', () => {
       capacityInput.value = '14.34';
@@ -574,14 +725,21 @@
         }
         if (saved.duration) durationInput.value = saved.duration;
         if (saved.currentSoc !== undefined) currentSocInput.value = saved.currentSoc;
+        if (saved.calcMode === 'discharge') {
+          setCalcMode('discharge');
+        }
       }
+      const savedTheme = localStorage.getItem('solar_calc_theme');
+      if (savedTheme === 'dark') applyTheme('dark');
     } catch (e) {}
 
     calculate();
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          reg.update();
+        }).catch(() => {});
       });
     }
   </script>
