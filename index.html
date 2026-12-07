@@ -226,6 +226,14 @@
     body.dark .hover\:text-slate-900:hover { color: #f8fafc; }
     body.dark #unitHoursBtn.bg-white,
     body.dark #unitMinsBtn.bg-white { background-color: #334155; color: #34d399; }
+
+    .deye-box { margin-top: 0.75rem; padding: 0.75rem; border-radius: 1rem; background-color: #f8fafc; border: 1px solid #e2e8f0; }
+    body.dark .deye-box { background-color: #0f172a; border-color: #334155; }
+    .deye-btn { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.45rem 0.75rem; border-radius: 0.65rem; font-size: 0.75rem; font-weight: 700; background-color: #059669; color: #ffffff; transition: all 150ms ease; }
+    .deye-btn:hover { background-color: #047857; }
+    .deye-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .deye-input { width: 100%; border-radius: 0.65rem; border: 1px solid #cbd5e1; padding: 0.45rem 0.75rem; font-size: 0.75rem; direction: ltr; text-align: left; background-color: #ffffff; color: #0f172a; }
+    body.dark .deye-input { background-color: #1e293b; border-color: #334155; color: #f8fafc; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
@@ -363,6 +371,26 @@
         </div>
         <input id="currentSocInput" type="range" min="0" max="100" step="1" value="20"
           class="w-full accent-emerald-600 cursor-pointer" />
+
+        <!-- Deye Cloud Sync -->
+        <div class="deye-box">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button id="deyeFetchBtn" type="button" class="deye-btn">
+              <span>🔄 جلب النسبة من Deye Cloud</span>
+            </button>
+            <button id="deyeSettingsToggle" type="button" class="text-xs font-semibold text-slate-500 hover:text-emerald-700">
+              ⚙️ إعداد رابط الوسيط
+            </button>
+          </div>
+          <div id="deyeStatusText" class="text-xs text-slate-500 mt-1.5 hidden"></div>
+          <div id="deyeSettingsPanel" class="hidden mt-2.5 space-y-2">
+            <label for="deyeWorkerUrlInput" class="block text-xs font-semibold text-slate-600">رابط Cloudflare Worker الخاص بك:</label>
+            <div class="flex gap-2">
+              <input id="deyeWorkerUrlInput" type="url" placeholder="https://deye-soc.username.workers.dev" class="deye-input" />
+              <button id="deyeSaveUrlBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white shrink-0">حفظ</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div id="errorBanner" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold px-3.5 py-2.5">
@@ -732,6 +760,71 @@
       const savedTheme = localStorage.getItem('solar_calc_theme');
       if (savedTheme === 'dark') applyTheme('dark');
     } catch (e) {}
+
+    const deyeFetchBtn = document.getElementById('deyeFetchBtn');
+    const deyeSettingsToggle = document.getElementById('deyeSettingsToggle');
+    const deyeSettingsPanel = document.getElementById('deyeSettingsPanel');
+    const deyeWorkerUrlInput = document.getElementById('deyeWorkerUrlInput');
+    const deyeSaveUrlBtn = document.getElementById('deyeSaveUrlBtn');
+    const deyeStatusText = document.getElementById('deyeStatusText');
+
+    function showDeyeStatus(msg, isError = false) {
+      deyeStatusText.textContent = msg;
+      deyeStatusText.className = isError
+        ? 'text-xs text-rose-700 font-semibold mt-1.5'
+        : 'text-xs text-emerald-700 font-semibold mt-1.5';
+      deyeStatusText.classList.remove('hidden');
+    }
+
+    try {
+      const savedUrl = localStorage.getItem('deye_worker_url');
+      if (savedUrl) deyeWorkerUrlInput.value = savedUrl;
+    } catch (e) {}
+
+    deyeSettingsToggle.addEventListener('click', () => {
+      deyeSettingsPanel.classList.toggle('hidden');
+    });
+
+    deyeSaveUrlBtn.addEventListener('click', () => {
+      const url = deyeWorkerUrlInput.value.trim();
+      try {
+        localStorage.setItem('deye_worker_url', url);
+      } catch (e) {}
+      deyeSettingsPanel.classList.add('hidden');
+      if (url) showDeyeStatus('تم حفظ رابط الوسيط بنجاح.');
+    });
+
+    deyeFetchBtn.addEventListener('click', async () => {
+      const url = deyeWorkerUrlInput.value.trim();
+      if (!url) {
+        deyeSettingsPanel.classList.remove('hidden');
+        showDeyeStatus('أدخل رابط Cloudflare Worker أولاً ثم اضغط حفظ.', true);
+        return;
+      }
+      deyeFetchBtn.disabled = true;
+      showDeyeStatus('جاري جلب نسبة البطارية من Deye Cloud...');
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || data.batterySOC === undefined || data.batterySOC === null) {
+          throw new Error(data && data.error ? data.error : 'لم يتم العثور على نسبة البطارية');
+        }
+        const soc = Math.max(0, Math.min(100, Math.round(Number(data.batterySOC))));
+        currentSocInput.value = soc;
+        calculate();
+        let timeNote = '';
+        if (data.lastUpdateTime) {
+          const d = new Date(Number(data.lastUpdateTime) * 1000);
+          timeNote = ` (آخر قراءة: ${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })})`;
+        }
+        showDeyeStatus(`تم التحديث: نسبة البطارية الآن ${soc}%${timeNote}`);
+      } catch (err) {
+        showDeyeStatus('تعذر الجلب: تأكد من الرابط ومن الاتصال بالإنترنت.', true);
+      } finally {
+        deyeFetchBtn.disabled = false;
+      }
+    });
 
     calculate();
 
