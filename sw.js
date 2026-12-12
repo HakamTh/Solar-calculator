@@ -1,4 +1,4 @@
-const CACHE_NAME = 'solar-battery-calc-v8';
+const CACHE_NAME = 'solar-battery-calc-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -28,21 +28,55 @@ self.addEventListener('fetch', (event) => {
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
 
-  // Serve cached shell immediately so the app opens instantly,
-  // while updating the cache in the background when online.
+  const isHtml = event.request.mode === 'navigate' ||
+    (event.request.headers.get('accept') || '').includes('text/html');
+
+  if (isHtml) {
+    // Network-First with 1.5s timeout: immediate updates on F5/desktop, instant fallback if offline or slow
+    event.respondWith(
+      new Promise((resolve) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            caches.match(event.request).then((c) => resolve(c || caches.match('./index.html')));
+          }
+        }, 1500);
+
+        fetch(event.request, { cache: 'no-cache' })
+          .then((response) => {
+            if (response && response.status === 200) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            }
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(response);
+            }
+          })
+          .catch(() => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              caches.match(event.request).then((c) => resolve(c || caches.match('./index.html')));
+            }
+          });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached || caches.match('./index.html'));
-
-      return cached || networkFetch;
+      if (cached) return cached;
+      return fetch(event.request).then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      });
     })
   );
 });
