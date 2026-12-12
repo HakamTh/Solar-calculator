@@ -37,6 +37,11 @@
 
     /* Layout & Spacing */
     .max-w-2xl { max-width: 42rem; }
+    @media (min-width: 920px) {
+      .max-w-2xl { max-width: 64rem; }
+      .desktop-calc-grid { display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 1.5rem; align-items: start; }
+      .desktop-sticky { position: sticky; top: 1.25rem; }
+    }
     .mx-auto { margin-left: auto; margin-right: auto; }
     .px-4 { padding-left: 1rem; padding-right: 1rem; }
     .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
@@ -256,22 +261,54 @@
     body.dark .main-tab-btn { color: #94a3b8; }
     body.dark .main-tab-btn.active { background-color: #334155; color: #34d399; }
 
-    /* Power Flow Diagram */
+    /* Power Flow Diagram (HTML/CSS Grid + Illustrated SVG Icons) */
     .flow-card { background-color: #ffffff; border: 1px solid rgba(226, 232, 240, 0.8); border-radius: 1.5rem; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
     body.dark .flow-card { background-color: #1e293b; border-color: #334155; }
-    .flow-node { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; }
-    body.dark .flow-node { fill: #0f172a; stroke: #334155; }
-    .flow-hub { fill: #ecfdf5; stroke: #10b981; stroke-width: 2; }
-    body.dark .flow-hub { fill: #064e3b; stroke: #34d399; }
-    .flow-title { font-size: 0.72rem; font-weight: 700; fill: #64748b; }
-    body.dark .flow-title { fill: #94a3b8; }
-    .flow-val { font-size: 0.85rem; font-weight: 800; fill: #0f172a; }
-    body.dark .flow-val { fill: #f8fafc; }
-    .flow-sub { font-size: 0.72rem; font-weight: 700; fill: #059669; }
-    html.font-md .flow-title { font-size: 0.82rem; }
-    html.font-md .flow-val { font-size: 0.96rem; }
-    html.font-lg .flow-title { font-size: 0.92rem; }
-    html.font-lg .flow-val { font-size: 1.08rem; }
+    .flow-stage {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      grid-template-rows: auto auto auto;
+      gap: 0.5rem;
+      align-items: center;
+      justify-items: center;
+      max-width: 44rem;
+      margin: 0 auto;
+    }
+    .flow-box {
+      width: 100%;
+      background-color: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 1.15rem;
+      padding: 0.75rem 0.65rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+    body.dark .flow-box { background-color: #0f172a; border-color: #334155; }
+    .flow-hub-box {
+      background-color: #ecfdf5;
+      border: 2px solid #10b981;
+      border-radius: 1.15rem;
+      padding: 0.65rem 0.85rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+    }
+    body.dark .flow-hub-box { background-color: #064e3b; border-color: #34d399; }
+    .flow-icon { width: 2.6rem; height: 2.6rem; flex-shrink: 0; }
+    .flow-label { font-size: 0.78rem; font-weight: 700; color: #64748b; line-height: 1.3; }
+    body.dark .flow-label { color: #94a3b8; }
+    .flow-value { font-size: 0.95rem; font-weight: 800; color: #0f172a; line-height: 1.3; word-break: break-word; }
+    body.dark .flow-value { color: #f8fafc; }
+    .flow-badge { font-size: 0.72rem; font-weight: 700; color: #059669; }
+    body.dark .flow-badge { color: #34d399; }
+    .flow-conn-v { width: 2rem; height: 2.25rem; display: block; }
+    .flow-conn-h { width: 100%; min-width: 1.75rem; max-width: 4.5rem; height: 2rem; display: block; }
     body.dark .flow-sub { fill: #34d399; }
 
     .flow-line-idle { stroke: #cbd5e1; stroke-width: 2.5; stroke-dasharray: 4 4; fill: none; }
@@ -332,7 +369,8 @@
       <button id="tabFlowBtn" type="button" class="main-tab-btn">⚡ مخطط الطاقة</button>
     </div>
 
-    <div id="tabCalcView">
+    <div id="tabCalcView" class="desktop-calc-grid">
+    <div class="desktop-sticky">
     <!-- Charge / Discharge Mode Toggle -->
     <div class="mode-pill" role="tablist" aria-label="حالة البطارية">
       <button id="modeChargeBtn" type="button" class="mode-btn active-charge">⚡ شحن البطارية</button>
@@ -377,6 +415,8 @@
 
     </section>
 
+    </div>
+    <div>
     <!-- Inputs Card -->
     <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 mb-6 space-y-5">
       <!-- Battery Capacity -->
@@ -490,6 +530,7 @@
         </table>
       </div>
     </section>
+    </div>
     </div> <!-- /#tabCalcView -->
 
     <!-- Tab 2: Solarman-style Power Flow View -->
@@ -500,72 +541,110 @@
           <span id="flowSourceBadge" class="text-xs font-semibold text-slate-500">بيانات تجريبية — اضغط تحديث أعلاه</span>
         </div>
 
-        <div class="w-full overflow-hidden">
-          <svg viewBox="0 0 360 340" class="w-full max-w-md mx-auto block" aria-label="مخطط تدفق الطاقة">
-            <defs>
-              <marker id="arrowAmber" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                <path d="M0,0 L6,3 L0,6 Z" fill="#f59e0b" />
-              </marker>
-              <marker id="arrowBlue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                <path d="M0,0 L6,3 L0,6 Z" fill="#3b82f6" />
-              </marker>
-              <marker id="arrowGreen" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                <path d="M0,0 L6,3 L0,6 Z" fill="#10b981" />
-              </marker>
-              <marker id="arrowOrange" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                <path d="M0,0 L6,3 L0,6 Z" fill="#f97316" />
-              </marker>
-              <marker id="arrowPurple" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                <path d="M0,0 L6,3 L0,6 Z" fill="#8b5cf6" />
-              </marker>
-              <marker id="arrowTeal" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                <path d="M0,0 L6,3 L0,6 Z" fill="#14b8a6" />
-              </marker>
-            </defs>
-            <!-- Connection Lines -->
-            <path id="lineSolar" d="M 180 76 L 180 140" class="flow-line-idle" />
-            <path id="lineBattery" d="M 150 170 L 100 170" class="flow-line-idle" />
-            <path id="lineHome" d="M 210 170 L 260 170" class="flow-line-idle" />
-            <path id="lineGrid" d="M 180 264 L 180 200" class="flow-line-idle" />
+        <!-- Shared SVG arrow markers -->
+        <svg width="0" height="0" class="hidden" aria-hidden="true">
+          <defs>
+            <marker id="arrowAmber" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f59e0b" /></marker>
+            <marker id="arrowBlue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#3b82f6" /></marker>
+            <marker id="arrowGreen" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#10b981" /></marker>
+            <marker id="arrowOrange" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f97316" /></marker>
+            <marker id="arrowPurple" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#8b5cf6" /></marker>
+            <marker id="arrowTeal" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#14b8a6" /></marker>
+          </defs>
+        </svg>
 
-            <!-- Top Node: Solar Panels -->
-            <g transform="translate(120, 10)">
-              <rect width="120" height="66" rx="14" class="flow-node" />
-              <text x="60" y="22" text-anchor="middle" class="flow-title">☀️ الألواح الشمسية</text>
-              <text id="flowSolarVal" x="60" y="46" text-anchor="middle" class="flow-val tabular-nums">0 واط</text>
-            </g>
+        <div class="flow-stage" dir="ltr">
+          <!-- Row 1: Solar (Center) -->
+          <div></div>
+          <div class="flex flex-col items-center">
+            <div class="flow-box" style="min-width: 9rem;">
+              <!-- Solar Panel SVG -->
+              <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
+                <polygon points="14,16 50,16 58,42 6,42" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.5" stroke-linejoin="round"/>
+                <line x1="26" y1="16" x2="22" y2="42" stroke="#93c5fd" stroke-width="1.8"/>
+                <line x1="38" y1="16" x2="42" y2="42" stroke="#93c5fd" stroke-width="1.8"/>
+                <line x1="10" y1="29" x2="54" y2="29" stroke="#93c5fd" stroke-width="1.8"/>
+                <path d="M24 42 L20 52 M40 42 L44 52 M16 52 L48 52" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="52" cy="11" r="5" fill="#fbbf24"/>
+              </svg>
+              <span class="flow-label">الألواح الشمسية</span>
+              <span id="flowSolarVal" class="flow-value tabular-nums">0 واط</span>
+            </div>
+            <svg viewBox="0 0 32 36" class="flow-conn-v">
+              <path id="lineSolar" d="M 16 2 L 16 32" class="flow-line-idle" />
+            </svg>
+          </div>
+          <div></div>
 
-            <!-- Center Hub: Inverter -->
-            <g transform="translate(150, 142)">
-              <rect width="60" height="56" rx="16" class="flow-hub" />
-              <text x="30" y="26" text-anchor="middle" class="flow-sub">انفرتر</text>
-              <text x="30" y="42" text-anchor="middle" class="flow-title">Deye</text>
-            </g>
+          <!-- Row 2: Battery (Left) -- Inverter (Center) -- Home (Right) -->
+          <div class="flex items-center w-full">
+            <div class="flow-box flex-1">
+              <!-- Battery SVG -->
+              <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
+                <rect x="14" y="14" width="36" height="42" rx="6" fill="#334155" stroke="#64748b" stroke-width="2.5"/>
+                <rect x="22" y="8" width="6" height="6" rx="1.5" fill="#ef4444"/>
+                <rect x="36" y="8" width="6" height="6" rx="1.5" fill="#94a3b8"/>
+                <rect x="19" y="22" width="26" height="28" rx="3" fill="#10b981" fill-opacity="0.25"/>
+                <path d="M34 25 L26 37 H32 L30 47 L38 35 H32 Z" fill="#34d399"/>
+              </svg>
+              <span class="flow-label">البطارية</span>
+              <span id="flowBatSoc" class="flow-badge tabular-nums">58%</span>
+              <span id="flowBatVal" class="flow-value tabular-nums">0 واط</span>
+            </div>
+            <svg viewBox="0 0 56 32" class="flow-conn-h shrink-0">
+              <path id="lineBattery" d="M 52 16 L 4 16" class="flow-line-idle" />
+            </svg>
+          </div>
 
-            <!-- Left Node: Battery -->
-            <g transform="translate(8, 132)">
-              <rect width="90" height="76" rx="14" class="flow-node" />
-              <text x="45" y="21" text-anchor="middle" class="flow-title">🔋 البطارية</text>
-              <text id="flowBatSoc" x="45" y="42" text-anchor="middle" class="flow-sub tabular-nums">58%</text>
-              <text id="flowBatVal" x="45" y="61" text-anchor="middle" class="flow-val tabular-nums">0 واط</text>
-            </g>
+          <div class="flow-hub-box">
+            <!-- Inverter SVG -->
+            <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
+              <rect x="16" y="10" width="32" height="44" rx="6" fill="#0f766e" stroke="#34d399" stroke-width="2.5"/>
+              <rect x="22" y="18" width="20" height="12" rx="2" fill="#f59e0b"/>
+              <circle cx="26" cy="40" r="2.5" fill="#a7f3d0"/>
+              <circle cx="38" cy="40" r="2.5" fill="#a7f3d0"/>
+            </svg>
+            <span class="flow-badge">انفرتر Deye</span>
+          </div>
 
-            <!-- Right Node: Home Load -->
-            <g transform="translate(262, 132)">
-              <rect width="90" height="76" rx="14" class="flow-node" />
-              <text x="45" y="22" text-anchor="middle" class="flow-title">🏠 المنزل</text>
-              <text id="flowHomeVal" x="45" y="48" text-anchor="middle" class="flow-val tabular-nums">0 واط</text>
-              <text x="45" y="65" text-anchor="middle" class="flow-title">استهلاك</text>
-            </g>
+          <div class="flex items-center w-full">
+            <svg viewBox="0 0 56 32" class="flow-conn-h shrink-0">
+              <path id="lineHome" d="M 4 16 L 52 16" class="flow-line-idle" />
+            </svg>
+            <div class="flow-box flex-1">
+              <!-- House SVG -->
+              <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
+                <path d="M10 30 L32 12 L54 30" stroke="#3b82f6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="16" y="30" width="32" height="24" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+                <rect x="27" y="39" width="10" height="15" rx="1.5" fill="#3b82f6"/>
+                <rect x="20" y="34" width="5" height="5" rx="1" fill="#fbbf24"/>
+                <rect x="39" y="34" width="5" height="5" rx="1" fill="#fbbf24"/>
+              </svg>
+              <span class="flow-label">المنزل</span>
+              <span id="flowHomeVal" class="flow-value tabular-nums">0 واط</span>
+              <span class="flow-label">استهلاك</span>
+            </div>
+          </div>
 
-            <!-- Bottom Node: Grid -->
-            <g transform="translate(115, 264)">
-              <rect width="130" height="66" rx="14" class="flow-node" />
-              <text x="65" y="22" text-anchor="middle" class="flow-title">⚡ شبكة الكهرباء</text>
-              <text id="flowGridVal" x="65" y="44" text-anchor="middle" class="flow-val tabular-nums">0 واط</text>
-              <text id="flowGridState" x="65" y="59" text-anchor="middle" class="flow-title">متوقفة</text>
-            </g>
-          </svg>
+          <!-- Row 3: Grid (Center) -->
+          <div></div>
+          <div class="flex flex-col items-center">
+            <svg viewBox="0 0 32 36" class="flow-conn-v">
+              <path id="lineGrid" d="M 16 34 L 16 4" class="flow-line-idle" />
+            </svg>
+            <div class="flow-box" style="min-width: 9rem;">
+              <!-- Grid Pylon Tower SVG -->
+              <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
+                <path d="M22 54 L28 14 L36 14 L42 54 M16 24 L48 24 M14 36 L50 36 M24 44 L40 44 M28 14 L32 8 L36 14" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <line x1="25" y1="36" x2="39" y2="24" stroke="#8b5cf6" stroke-width="2"/>
+                <line x1="39" y1="36" x2="25" y2="24" stroke="#8b5cf6" stroke-width="2"/>
+              </svg>
+              <span class="flow-label">شبكة الكهرباء</span>
+              <span id="flowGridVal" class="flow-value tabular-nums">0 واط</span>
+              <span id="flowGridState" class="flow-label">متوقفة</span>
+            </div>
+          </div>
+          <div></div>
         </div>
 
         <div id="flowSummaryBanner" class="mt-3 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600 text-center">
@@ -1152,67 +1231,69 @@
       flowBatSoc.textContent = `${soc}%`;
       flowGridVal.textContent = formatFlowPower(gridSignedW);
 
-      // Solar -> Hub
+      // Solar -> Hub (vertical 32x36)
       if (solarW > 15) {
-        lineSolar.setAttribute('d', 'M 180 76 L 180 138');
+        lineSolar.setAttribute('d', 'M 16 2 L 16 30');
         lineSolar.setAttribute('class', 'flow-line-active');
         lineSolar.setAttribute('marker-end', 'url(#arrowAmber)');
         lineSolar.style.stroke = '#f59e0b';
       } else {
+        lineSolar.setAttribute('d', 'M 16 2 L 16 32');
         lineSolar.setAttribute('class', 'flow-line-idle');
         lineSolar.removeAttribute('marker-end');
         lineSolar.style.stroke = '';
       }
 
-      // Hub -> Home
+      // Hub -> Home (horizontal 56x32)
       if (homeW > 15) {
-        lineHome.setAttribute('d', 'M 210 170 L 258 170');
+        lineHome.setAttribute('d', 'M 4 16 L 50 16');
         lineHome.setAttribute('class', 'flow-line-active');
         lineHome.setAttribute('marker-end', 'url(#arrowBlue)');
         lineHome.style.stroke = '#3b82f6';
       } else {
+        lineHome.setAttribute('d', 'M 4 16 L 52 16');
         lineHome.setAttribute('class', 'flow-line-idle');
         lineHome.removeAttribute('marker-end');
         lineHome.style.stroke = '';
       }
 
-      // Battery <-> Hub
+      // Battery <-> Hub (horizontal 56x32: Battery is on left, Hub on right)
       if (batSignedW < -15) {
         flowBatVal.textContent = `شحن ${formatFlowPower(batSignedW)}`;
-        lineBattery.setAttribute('d', 'M 150 170 L 102 170');
+        lineBattery.setAttribute('d', 'M 52 16 L 6 16');
         lineBattery.setAttribute('class', 'flow-line-active');
         lineBattery.setAttribute('marker-end', 'url(#arrowGreen)');
         lineBattery.style.stroke = '#10b981';
       } else if (batSignedW > 15) {
         flowBatVal.textContent = `تفريغ ${formatFlowPower(batSignedW)}`;
-        lineBattery.setAttribute('d', 'M 98 170 L 146 170');
+        lineBattery.setAttribute('d', 'M 4 16 L 50 16');
         lineBattery.setAttribute('class', 'flow-line-active');
         lineBattery.setAttribute('marker-end', 'url(#arrowOrange)');
         lineBattery.style.stroke = '#f97316';
       } else {
         flowBatVal.textContent = 'خاملة';
-        lineBattery.setAttribute('d', 'M 150 170 L 100 170');
+        lineBattery.setAttribute('d', 'M 52 16 L 4 16');
         lineBattery.setAttribute('class', 'flow-line-idle');
         lineBattery.removeAttribute('marker-end');
         lineBattery.style.stroke = '';
       }
 
-      // Grid <-> Hub
+      // Grid <-> Hub (vertical 32x36: Grid is at bottom, Hub at top)
       if (gridSignedW > 15) {
         flowGridState.textContent = 'سحب من الشبكة';
-        lineGrid.setAttribute('d', 'M 180 264 L 180 202');
+        lineGrid.setAttribute('d', 'M 16 34 L 16 6');
         lineGrid.setAttribute('class', 'flow-line-active');
         lineGrid.setAttribute('marker-end', 'url(#arrowPurple)');
         lineGrid.style.stroke = '#8b5cf6';
       } else if (gridSignedW < -15) {
         flowGridState.textContent = 'تصدير للشبكة';
-        lineGrid.setAttribute('d', 'M 180 198 L 180 260');
+        lineGrid.setAttribute('d', 'M 16 2 L 16 30');
         lineGrid.setAttribute('class', 'flow-line-active');
         lineGrid.setAttribute('marker-end', 'url(#arrowTeal)');
         lineGrid.style.stroke = '#14b8a6';
       } else {
         flowGridState.textContent = 'متوقفة';
-        lineGrid.setAttribute('d', 'M 180 264 L 180 200');
+        lineGrid.setAttribute('d', 'M 16 34 L 16 4');
         lineGrid.setAttribute('class', 'flow-line-idle');
         lineGrid.removeAttribute('marker-end');
         lineGrid.style.stroke = '';
