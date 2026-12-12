@@ -246,6 +246,35 @@
     body.dark .deye-save-btn { background-color: #059669; border-color: #10b981; color: #ffffff; }
     .deye-input { width: 100%; border-radius: 0.65rem; border: 1px solid #cbd5e1; padding: 0.45rem 0.75rem; font-size: 0.75rem; direction: ltr; text-align: left; background-color: #ffffff; color: #0f172a; }
     body.dark .deye-input { background-color: #1e293b; border-color: #334155; color: #f8fafc; }
+
+    /* Main Tabs */
+    .main-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.375rem; background-color: #e2e8f0; padding: 0.25rem; border-radius: 1rem; margin-bottom: 1rem; }
+    .main-tab-btn { padding: 0.6rem 0.75rem; border-radius: 0.75rem; font-size: 0.875rem; font-weight: 800; color: #475569; text-align: center; transition: all 150ms ease; }
+    .main-tab-btn.active { background-color: #ffffff; color: #059669; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
+    body.dark .main-tabs { background-color: #1e293b; border: 1px solid #334155; }
+    body.dark .main-tab-btn { color: #94a3b8; }
+    body.dark .main-tab-btn.active { background-color: #334155; color: #34d399; }
+
+    /* Power Flow Diagram */
+    .flow-card { background-color: #ffffff; border: 1px solid rgba(226, 232, 240, 0.8); border-radius: 1.5rem; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    body.dark .flow-card { background-color: #1e293b; border-color: #334155; }
+    .flow-node { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; }
+    body.dark .flow-node { fill: #0f172a; stroke: #334155; }
+    .flow-hub { fill: #ecfdf5; stroke: #10b981; stroke-width: 2; }
+    body.dark .flow-hub { fill: #064e3b; stroke: #34d399; }
+    .flow-title { font-size: 12px; font-weight: 700; fill: #64748b; }
+    body.dark .flow-title { fill: #94a3b8; }
+    .flow-val { font-size: 14px; font-weight: 800; fill: #0f172a; }
+    body.dark .flow-val { fill: #f8fafc; }
+    .flow-sub { font-size: 11px; font-weight: 700; fill: #059669; }
+    body.dark .flow-sub { fill: #34d399; }
+
+    .flow-line-idle { stroke: #cbd5e1; stroke-width: 2.5; stroke-dasharray: 4 4; fill: none; }
+    body.dark .flow-line-idle { stroke: #334155; }
+    .flow-line-active { stroke-width: 3.5; stroke-dasharray: 8 6; fill: none; stroke-linecap: round; animation: flowForward 1s linear infinite; }
+    .flow-line-reverse { stroke-width: 3.5; stroke-dasharray: 8 6; fill: none; stroke-linecap: round; animation: flowReverse 1s linear infinite; }
+    @keyframes flowForward { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
+    @keyframes flowReverse { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 28; } }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
@@ -292,6 +321,13 @@
       <div id="deyeStatusText" class="text-sm font-bold text-slate-600 mt-2">اضغط لتحديث نسبة البطارية وقدرة الشحن تلقائياً</div>
     </div>
 
+    <!-- Main Navigation Tabs -->
+    <div class="main-tabs" role="tablist" aria-label="أقسام التطبيق">
+      <button id="tabCalcBtn" type="button" class="main-tab-btn active">🧮 الحاسبة</button>
+      <button id="tabFlowBtn" type="button" class="main-tab-btn">⚡ مخطط الطاقة</button>
+    </div>
+
+    <div id="tabCalcView">
     <!-- Charge / Discharge Mode Toggle -->
     <div class="mode-pill" role="tablist" aria-label="حالة البطارية">
       <button id="modeChargeBtn" type="button" class="mode-btn active-charge">⚡ شحن البطارية</button>
@@ -397,6 +433,16 @@
         <input id="currentSocInput" type="range" min="0" max="100" step="1" value="20"
           class="w-full accent-emerald-600 cursor-pointer" />
 
+        <!-- Minimum Discharge Target % (shown in Discharge mode) -->
+        <div id="minDischargeBox" class="hidden mt-3 pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="minDischargeInput" class="text-xs sm:text-sm font-bold text-slate-700">الحد الأدنى المسموح للتفريغ (%)</label>
+            <span id="minDischargeDisplay" class="text-sm font-extrabold text-amber-700 tabular-nums">20%</span>
+          </div>
+          <input id="minDischargeInput" type="range" min="0" max="90" step="5" value="20"
+            class="w-full accent-emerald-600 cursor-pointer" />
+        </div>
+
         <!-- Deye Cloud Settings (One-time setup) -->
         <div class="deye-box">
           <div class="flex items-center justify-between gap-2">
@@ -439,6 +485,73 @@
         </table>
       </div>
     </section>
+    </div> <!-- /#tabCalcView -->
+
+    <!-- Tab 2: Solarman-style Power Flow View -->
+    <div id="tabFlowView" class="hidden space-y-5">
+      <section class="flow-card">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-800">مخطط تدفق الطاقة</h2>
+          <span id="flowSourceBadge" class="text-xs font-semibold text-slate-500">بيانات تجريبية — اضغط تحديث أعلاه</span>
+        </div>
+
+        <div class="w-full overflow-hidden">
+          <svg viewBox="0 0 360 340" class="w-full max-w-md mx-auto block" aria-label="مخطط تدفق الطاقة">
+            <!-- Connection Lines -->
+            <!-- Solar (Top: 180,68) to Hub (180,170) -->
+            <path id="lineSolar" d="M 180 76 L 180 142" class="flow-line-idle" />
+            <!-- Hub (180,170) to Battery (Left/Right in RTL: x=62, y=170) -->
+            <path id="lineBattery" d="M 150 170 L 98 170" class="flow-line-idle" />
+            <!-- Hub (180,170) to Home (x=298, y=170) -->
+            <path id="lineHome" d="M 210 170 L 262 170" class="flow-line-idle" />
+            <!-- Grid (Bottom: 180,272) to Hub (180,170) -->
+            <path id="lineGrid" d="M 180 264 L 180 198" class="flow-line-idle" />
+
+            <!-- Top Node: Solar Panels -->
+            <g transform="translate(120, 10)">
+              <rect width="120" height="66" rx="14" class="flow-node" />
+              <text x="60" y="22" text-anchor="middle" class="flow-title">☀️ الألواح الشمسية</text>
+              <text id="flowSolarVal" x="60" y="46" text-anchor="middle" class="flow-val tabular-nums">0 واط</text>
+            </g>
+
+            <!-- Center Hub: Inverter -->
+            <g transform="translate(150, 142)">
+              <rect width="60" height="56" rx="16" class="flow-hub" />
+              <text x="30" y="26" text-anchor="middle" class="flow-sub">انفرتر</text>
+              <text x="30" y="42" text-anchor="middle" class="flow-title">Deye</text>
+            </g>
+
+            <!-- Left Node: Battery -->
+            <g transform="translate(8, 132)">
+              <rect width="90" height="76" rx="14" class="flow-node" />
+              <text x="45" y="21" text-anchor="middle" class="flow-title">🔋 البطارية</text>
+              <text id="flowBatSoc" x="45" y="42" text-anchor="middle" class="flow-sub tabular-nums">58%</text>
+              <text id="flowBatVal" x="45" y="61" text-anchor="middle" class="flow-val tabular-nums">0 واط</text>
+            </g>
+
+            <!-- Right Node: Home Load -->
+            <g transform="translate(262, 132)">
+              <rect width="90" height="76" rx="14" class="flow-node" />
+              <text x="45" y="22" text-anchor="middle" class="flow-title">🏠 المنزل</text>
+              <text id="flowHomeVal" x="45" y="48" text-anchor="middle" class="flow-val tabular-nums">0 واط</text>
+              <text x="45" y="65" text-anchor="middle" class="flow-title">استهلاك</text>
+            </g>
+
+            <!-- Bottom Node: Grid -->
+            <g transform="translate(115, 264)">
+              <rect width="130" height="66" rx="14" class="flow-node" />
+              <text x="65" y="22" text-anchor="middle" class="flow-title">⚡ شبكة الكهرباء</text>
+              <text id="flowGridVal" x="65" y="44" text-anchor="middle" class="flow-val tabular-nums">0 واط</text>
+              <text id="flowGridState" x="65" y="59" text-anchor="middle" class="flow-title">متوقفة</text>
+            </g>
+          </svg>
+        </div>
+
+        <div id="flowSummaryBanner" class="mt-3 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600 text-center">
+          اضغط على <strong>🔄 تحديث من Deye Cloud</strong> في الأعلى لعرض تدفق الطاقة الحي من منظومتك.
+        </div>
+      </section>
+    </div>
   </div>
 
   <script>
@@ -446,6 +559,28 @@
     const powerInput = document.getElementById('powerInput');
     const durationInput = document.getElementById('durationInput');
     const currentSocInput = document.getElementById('currentSocInput');
+    const minDischargeBox = document.getElementById('minDischargeBox');
+    const minDischargeInput = document.getElementById('minDischargeInput');
+    const minDischargeDisplay = document.getElementById('minDischargeDisplay');
+    const tabCalcBtn = document.getElementById('tabCalcBtn');
+    const tabFlowBtn = document.getElementById('tabFlowBtn');
+    const tabCalcView = document.getElementById('tabCalcView');
+    const tabFlowView = document.getElementById('tabFlowView');
+
+    const flowSourceBadge = document.getElementById('flowSourceBadge');
+    const flowSolarVal = document.getElementById('flowSolarVal');
+    const flowBatSoc = document.getElementById('flowBatSoc');
+    const flowBatVal = document.getElementById('flowBatVal');
+    const flowHomeVal = document.getElementById('flowHomeVal');
+    const flowGridVal = document.getElementById('flowGridVal');
+    const flowGridState = document.getElementById('flowGridState');
+    const flowSummaryBanner = document.getElementById('flowSummaryBanner');
+    const lineSolar = document.getElementById('lineSolar');
+    const lineBattery = document.getElementById('lineBattery');
+    const lineHome = document.getElementById('lineHome');
+    const lineGrid = document.getElementById('lineGrid');
+
+    let lastDeyeData = null;
     const unitHoursBtn = document.getElementById('unitHoursBtn');
     const unitMinsBtn = document.getElementById('unitMinsBtn');
     const defaultCapBtn = document.getElementById('defaultCapBtn');
@@ -516,6 +651,7 @@
         durationLabelEl.textContent = 'مدة الشحن';
         tableEnergyColEl.textContent = 'الطاقة المضافة';
         tablePercentColEl.textContent = 'الزيادة المئوية';
+        minDischargeBox.classList.add('hidden');
       } else {
         modeChargeBtn.className = 'mode-btn';
         modeDischargeBtn.className = 'mode-btn active-discharge';
@@ -527,6 +663,7 @@
         durationLabelEl.textContent = 'مدة التفريغ / التشغيل';
         tableEnergyColEl.textContent = 'الطاقة المستهلكة';
         tablePercentColEl.textContent = 'النسبة المستهلكة';
+        minDischargeBox.classList.remove('hidden');
       }
       calculate();
     }
@@ -622,6 +759,7 @@
         btn.textContent = powerUnit === 'w' ? `${Math.round(kw * 1000)} واط` : `${kw} كيلوواط`;
       });
       calculate();
+      renderPowerFlow(lastDeyeData);
     }
 
     function updatePresetStyles(power, hours) {
@@ -697,11 +835,15 @@
       durationTextEl.textContent = describeDuration(hours);
       hourlyRateTextEl.textContent = `${formatFixed(hourlyPct)}% / ساعة`;
 
+      const minDischargeSoc = Math.min(95, Math.max(0, parseFloat(minDischargeInput.value) || 0));
+      minDischargeDisplay.textContent = `${minDischargeSoc}%`;
+
       if (power > 0) {
         const fullHours = capacity / power;
+        const dischargeSpanHours = ((100 - minDischargeSoc) / 100) * capacity / power;
         fullChargeTimeTextEl.textContent = calcMode === 'charge'
           ? `من 0% إلى 100%: ${formatDurationHuman(fullHours)}`
-          : `من 100% إلى 0%: ${formatDurationHuman(fullHours)}`;
+          : `من 100% إلى ${minDischargeSoc}%: ${formatDurationHuman(dischargeSpanHours)}`;
       } else {
         fullChargeTimeTextEl.textContent = calcMode === 'charge'
           ? 'أدخل قدرة شحن أكبر من 0'
@@ -741,15 +883,15 @@
         barAddedEl.style.width = `${barConsumedWidth}%`;
         batteryRangeLabelEl.textContent = `من ${currentSoc}% إلى ${formatFixed(flooredTargetSoc)}%`;
 
-        if (power > 0 && currentSoc > 0) {
-          const availableKwh = (currentSoc / 100) * capacity;
-          const hoursToEmpty = availableKwh / power;
-          overflowNoticeEl.textContent = rawTargetSoc < 0
-            ? `ستفرغ البطارية (0%) خلال ${formatDurationHuman(hoursToEmpty)} فقط.`
-            : `الوقت المتبقي حتى 0% من ${currentSoc}%: ${formatDurationHuman(hoursToEmpty)}`;
+        if (power > 0 && currentSoc > minDischargeSoc) {
+          const availableKwh = ((currentSoc - minDischargeSoc) / 100) * capacity;
+          const hoursToMin = availableKwh / power;
+          overflowNoticeEl.textContent = rawTargetSoc < minDischargeSoc
+            ? `ستصل البطارية للحد الأدنى (${minDischargeSoc}%) خلال ${formatDurationHuman(hoursToMin)} فقط.`
+            : `الوقت المتبقي للوصول إلى ${minDischargeSoc}% من ${currentSoc}%: ${formatDurationHuman(hoursToMin)}`;
           overflowNoticeEl.classList.remove('hidden');
-        } else if (currentSoc <= 0) {
-          overflowNoticeEl.textContent = 'البطارية فارغة بالفعل (0%).';
+        } else if (currentSoc <= minDischargeSoc) {
+          overflowNoticeEl.textContent = `البطارية عند الحد الأدنى للتفريغ (${minDischargeSoc}%) أو أقل.`;
           overflowNoticeEl.classList.remove('hidden');
         } else {
           overflowNoticeEl.classList.add('hidden');
@@ -767,7 +909,8 @@
           durationUnit,
           powerUnit,
           calcMode,
-          currentSoc: currentSocInput.value
+          currentSoc: currentSocInput.value,
+          minDischargeSoc: minDischargeInput.value
         }));
       } catch (e) {}
     }
@@ -851,6 +994,7 @@
         }
         if (saved.duration) durationInput.value = saved.duration;
         if (saved.currentSoc !== undefined) currentSocInput.value = saved.currentSoc;
+        if (saved.minDischargeSoc !== undefined) minDischargeInput.value = saved.minDischargeSoc;
         if (saved.calcMode === 'discharge') {
           setCalcMode('discharge');
         }
@@ -940,11 +1084,111 @@
       if (url) showDeyeStatus('تم حفظ رابط الوسيط بنجاح.');
     });
 
-    deyeFetchBtn.addEventListener('click', async () => {
+    function formatFlowPower(watts) {
+      const absW = Math.round(Math.abs(watts || 0));
+      if (powerUnit === 'w') return `${absW} واط`;
+      return `${Number((absW / 1000).toFixed(2))} ك.و`;
+    }
+
+    function renderPowerFlow(data) {
+      if (!data) {
+        const curSoc = parseFloat(currentSocInput.value) || 0;
+        flowBatSoc.textContent = `${curSoc}%`;
+        return;
+      }
+
+      const solarW = Math.max(0, Math.round(Number(data.generationPowerW || 0)));
+      const homeW = Math.max(0, Math.round(Number(data.consumptionPowerW || 0)));
+      const soc = Math.max(0, Math.min(100, Math.round(Number(data.batterySOC || 0))));
+
+      let batSignedW = 0; // >0 discharging, <0 charging
+      if (data.batteryPowerW !== null && data.batteryPowerW !== undefined) {
+        batSignedW = Math.round(Number(data.batteryPowerW));
+      } else if (data.chargePowerW) {
+        batSignedW = -Math.abs(Math.round(Number(data.chargePowerW)));
+      } else if (data.dischargePowerW) {
+        batSignedW = Math.abs(Math.round(Number(data.dischargePowerW)));
+      }
+
+      // Energy balance: Grid = Home - Solar - BatSignedW (positive = importing, negative = exporting)
+      const gridSignedW = homeW - solarW - batSignedW;
+
+      flowSolarVal.textContent = formatFlowPower(solarW);
+      flowHomeVal.textContent = formatFlowPower(homeW);
+      flowBatSoc.textContent = `${soc}%`;
+      flowGridVal.textContent = formatFlowPower(gridSignedW);
+
+      // Reset lines
+      lineSolar.setAttribute('class', solarW > 15 ? 'flow-line-active' : 'flow-line-idle');
+      lineSolar.style.stroke = solarW > 15 ? '#f59e0b' : '';
+
+      lineHome.setAttribute('class', homeW > 15 ? 'flow-line-active' : 'flow-line-idle');
+      lineHome.style.stroke = homeW > 15 ? '#3b82f6' : '';
+
+      if (batSignedW < -15) {
+        flowBatVal.textContent = `شحن ${formatFlowPower(batSignedW)}`;
+        lineBattery.setAttribute('class', 'flow-line-active');
+        lineBattery.style.stroke = '#10b981';
+      } else if (batSignedW > 15) {
+        flowBatVal.textContent = `تفريغ ${formatFlowPower(batSignedW)}`;
+        lineBattery.setAttribute('class', 'flow-line-reverse');
+        lineBattery.style.stroke = '#f97316';
+      } else {
+        flowBatVal.textContent = 'خاملة';
+        lineBattery.setAttribute('class', 'flow-line-idle');
+        lineBattery.style.stroke = '';
+      }
+
+      if (gridSignedW > 15) {
+        flowGridState.textContent = 'سحب من الشبكة';
+        lineGrid.setAttribute('class', 'flow-line-active');
+        lineGrid.style.stroke = '#8b5cf6';
+      } else if (gridSignedW < -15) {
+        flowGridState.textContent = 'تصدير للشبكة';
+        lineGrid.setAttribute('class', 'flow-line-reverse');
+        lineGrid.style.stroke = '#14b8a6';
+      } else {
+        flowGridState.textContent = 'متوقفة';
+        lineGrid.setAttribute('class', 'flow-line-idle');
+        lineGrid.style.stroke = '';
+      }
+
+      if (data.lastUpdateTime) {
+        flowSourceBadge.textContent = `محدّث: ${formatWesternTime(data.lastUpdateTime)}`;
+      } else {
+        flowSourceBadge.textContent = 'بيانات حية من Deye Cloud';
+      }
+
+      const batStatus = batSignedW < -15 ? 'البطارية تشحن' : (batSignedW > 15 ? 'البطارية تفرّغ' : 'البطارية في وضع السكون');
+      flowSummaryBanner.textContent = `${batStatus} • الإنتاج الشمسي ${formatFlowPower(solarW)} • استهلاك المنزل ${formatFlowPower(homeW)}`;
+    }
+
+    function setActiveTab(tab) {
+      if (tab === 'flow') {
+        tabFlowBtn.className = 'main-tab-btn active';
+        tabCalcBtn.className = 'main-tab-btn';
+        tabCalcView.classList.add('hidden');
+        tabFlowView.classList.remove('hidden');
+        renderPowerFlow(lastDeyeData);
+      } else {
+        tabCalcBtn.className = 'main-tab-btn active';
+        tabFlowBtn.className = 'main-tab-btn';
+        tabFlowView.classList.add('hidden');
+        tabCalcView.classList.remove('hidden');
+      }
+    }
+
+    tabCalcBtn.addEventListener('click', () => setActiveTab('calc'));
+    tabFlowBtn.addEventListener('click', () => setActiveTab('flow'));
+    minDischargeInput.addEventListener('input', calculate);
+
+    async function fetchDeyeData(isAuto = false) {
       const url = normalizeWorkerUrl(deyeWorkerUrlInput.value);
       if (!url) {
-        deyeSettingsPanel.classList.remove('hidden');
-        showDeyeStatus('أدخل رابط Cloudflare Worker أولاً ثم اضغط حفظ.', true);
+        if (!isAuto) {
+          deyeSettingsPanel.classList.remove('hidden');
+          showDeyeStatus('أدخل رابط Cloudflare Worker أولاً ثم اضغط حفظ.', true);
+        }
         return;
       }
       deyeWorkerUrlInput.value = url;
@@ -953,18 +1197,18 @@
       } catch (e) {}
 
       deyeFetchBtn.disabled = true;
-      showDeyeStatus('جاري جلب نسبة البطارية من Deye Cloud...');
+      showDeyeStatus('جاري تحديث البيانات من Deye Cloud...');
       try {
         const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (!data || data.batterySOC === undefined || data.batterySOC === null) {
-          throw new Error(data && data.error ? data.error : 'لم يتم العثور على نسبة البطارية');
+          throw new Error('no_soc');
         }
+        lastDeyeData = data;
         const soc = Math.max(0, Math.min(100, Math.round(Number(data.batterySOC))));
         currentSocInput.value = soc;
 
-        // Extract total battery power (W -> kW) regardless of source (solar + grid combined)
         let powerNote = '';
         const chargeW = data.chargePowerW !== null && data.chargePowerW !== undefined ? Math.abs(Number(data.chargePowerW)) : 0;
         const dischargeW = data.dischargePowerW !== null && data.dischargePowerW !== undefined ? Math.abs(Number(data.dischargePowerW)) : 0;
@@ -993,19 +1237,37 @@
           deyeTimeBadge.classList.add('hidden');
         }
         showDeyeStatus(`البطارية الآن: ${soc}%${powerNote}`);
+        renderPowerFlow(lastDeyeData);
       } catch (err) {
         deyeTimeBadge.classList.add('hidden');
-        showDeyeStatus('تعذر الاتصال حالياً، تحقق من اتصال الإنترنت وحاول مرة أخرى.', true);
+        if (!isAuto) {
+          showDeyeStatus('تعذر الاتصال حالياً، تحقق من اتصال الإنترنت وحاول مرة أخرى.', true);
+        } else {
+          showDeyeStatus('تعذر التحديث التلقائي — اضغط تحديث للمحاولة يدوياً.', true);
+        }
       } finally {
         deyeFetchBtn.disabled = false;
       }
-    });
+    }
+
+    deyeFetchBtn.addEventListener('click', () => fetchDeyeData(false));
 
     calculate();
+    renderPowerFlow(lastDeyeData);
+    if (deyeWorkerUrlInput.value.trim() && navigator.onLine !== false) {
+      fetchDeyeData(true);
+    }
 
     if ('serviceWorker' in navigator) {
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').then((reg) => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
           reg.update();
         }).catch(() => {});
       });
