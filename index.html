@@ -14,7 +14,9 @@
   <link rel="manifest" href="manifest.json" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-    html { line-height: 1.5; -webkit-text-size-adjust: 100%; }
+    html { line-height: 1.5; -webkit-text-size-adjust: 100%; font-size: 16px; }
+    html.font-md { font-size: 18.5px; }
+    html.font-lg { font-size: 21px; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
@@ -76,11 +78,14 @@
     .justify-between { justify-content: space-between; }
     .justify-center { justify-content: center; }
     .shrink-0 { flex-shrink: 0; }
+    .gap-1\.5 { gap: 0.375rem; }
     .gap-2 { gap: 0.5rem; }
     .gap-3 { gap: 0.75rem; }
     .gap-4 { gap: 1rem; }
     .w-6 { width: 1.5rem; }
     .h-6 { height: 1.5rem; }
+    .h-9 { height: 2.25rem; }
+    .w-9 { width: 2.25rem; }
     .w-11 { width: 2.75rem; }
     .h-11 { height: 2.75rem; }
     .h-5 { height: 1.25rem; }
@@ -258,7 +263,10 @@
           <p class="text-xs sm:text-sm text-slate-500">احسب نسبة الزيادة المئوية في الشحن بناءً على القدرة والوقت</p>
         </div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="fontSizeBtn" type="button" aria-label="تغيير حجم الخط" title="تغيير حجم الخط (عادي / متوسط / كبير)" class="h-9 px-2.5 flex items-center justify-center text-xs font-extrabold text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl transition">
+          <span id="fontSizeLabel">أ+</span>
+        </button>
         <button id="themeToggleBtn" type="button" aria-label="تبديل المظهر" title="تبديل المظهر (ليلي / نهاري)" class="w-9 h-9 flex items-center justify-center text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl transition">
           <svg id="iconMoon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
@@ -274,11 +282,14 @@
     </header>
 
     <!-- Top Deye Cloud Quick Sync Bar -->
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200/80 rounded-2xl px-3.5 py-2.5 shadow-sm">
-      <button id="deyeFetchBtn" type="button" class="deye-btn">
-        <span>🔄 تحديث من Deye Cloud</span>
-      </button>
-      <div id="deyeStatusText" class="text-xs text-slate-500">اسحب نسبة البطارية وقدرة الشحن/التفريغ تلقائياً</div>
+    <div class="mb-4 bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button id="deyeFetchBtn" type="button" class="deye-btn">
+          <span>🔄 تحديث من Deye Cloud</span>
+        </button>
+        <span id="deyeTimeBadge" class="text-xs font-semibold text-slate-500 hidden"></span>
+      </div>
+      <div id="deyeStatusText" class="text-sm font-bold text-slate-600 mt-2">اضغط لتحديث نسبة البطارية وقدرة الشحن تلقائياً</div>
     </div>
 
     <!-- Charge / Discharge Mode Toggle -->
@@ -322,11 +333,7 @@
         <div id="overflowNotice" class="hidden mt-2 text-xs bg-amber-400/20 text-amber-100 border border-amber-300/30 rounded-xl px-3 py-1.5"></div>
       </div>
 
-      <!-- Formula Strip -->
-      <div class="mt-4 bg-slate-950/20 rounded-xl px-3.5 py-2.5 text-xs text-emerald-50 flex flex-wrap items-center justify-between gap-2">
-        <span>المعادلة المستخدمة:</span>
-        <span id="formulaText" class="font-mono text-amber-200 tabular-nums">(4 × 1 ÷ 14.34) × 100 = 27.89%</span>
-      </div>
+
     </section>
 
     <!-- Inputs Card -->
@@ -454,7 +461,6 @@
     const barCurrentEl = document.getElementById('barCurrent');
     const barAddedEl = document.getElementById('barAdded');
     const overflowNoticeEl = document.getElementById('overflowNotice');
-    const formulaTextEl = document.getElementById('formulaText');
     const tableSubtitleEl = document.getElementById('tableSubtitle');
     const quickTableBodyEl = document.getElementById('quickTableBody');
     const errorBannerEl = document.getElementById('errorBanner');
@@ -535,14 +541,33 @@
       return n.toFixed(decimals);
     }
 
+    function formatDurationHuman(hours) {
+      if (!Number.isFinite(hours) || hours <= 0) return '0 دقيقة';
+      const totalMins = Math.round(hours * 60);
+      if (totalMins < 1) return 'أقل من دقيقة';
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+
+      let hText = '';
+      if (h === 1) hText = 'ساعة';
+      else if (h === 2) hText = 'ساعتان';
+      else if (h >= 3 && h <= 10) hText = `${h} ساعات`;
+      else if (h > 10) hText = `${h} ساعة`;
+
+      let mText = '';
+      if (m === 1) mText = 'دقيقة واحدة';
+      else if (m === 2) mText = 'دقيقتان';
+      else if (m >= 3 && m <= 10) mText = `${m} دقائق`;
+      else if (m > 10) mText = `${m} دقيقة`;
+
+      if (h > 0 && m > 0) return `${hText} و ${mText}`;
+      if (h > 0) return hText === 'ساعة' ? 'ساعة واحدة' : hText;
+      return mText;
+    }
+
     function describeDuration(hours) {
-      if (hours === 0.25) return '15 دقيقة';
-      if (hours === 0.5) return 'نصف ساعة (30 دقيقة)';
-      if (hours === 1) return 'ساعة واحدة';
-      if (hours === 2) return 'ساعتين';
-      const mins = Math.round(hours * 60);
-      if (hours < 1) return `${mins} دقيقة`;
-      return `${formatNum(hours, 2)} ساعة`;
+      if (Math.abs(hours - 0.5) < 1e-4) return 'نصف ساعة (30 دقيقة)';
+      return formatDurationHuman(hours);
     }
 
     function setUnit(newUnit) {
@@ -675,8 +700,8 @@
       if (power > 0) {
         const fullHours = capacity / power;
         fullChargeTimeTextEl.textContent = calcMode === 'charge'
-          ? `من 0% إلى 100%: ${formatFixed(fullHours)} ساعة`
-          : `من 100% إلى 0%: ${formatFixed(fullHours)} ساعة`;
+          ? `من 0% إلى 100%: ${formatDurationHuman(fullHours)}`
+          : `من 100% إلى 0%: ${formatDurationHuman(fullHours)}`;
       } else {
         fullChargeTimeTextEl.textContent = calcMode === 'charge'
           ? 'أدخل قدرة شحن أكبر من 0'
@@ -693,10 +718,15 @@
         barAddedEl.style.width = `${barAddedWidth}%`;
         batteryRangeLabelEl.textContent = `من ${currentSoc}% إلى ${formatFixed(cappedTargetSoc)}%`;
 
-        if (rawTargetSoc > 100 && power > 0) {
+        if (power > 0 && currentSoc < 100) {
           const neededKwh = ((100 - currentSoc) / 100) * capacity;
           const hoursToFull = neededKwh / power;
-          overflowNoticeEl.textContent = `ستمتلئ البطارية (100%) خلال ${describeDuration(hoursToFull)} فقط.`;
+          overflowNoticeEl.textContent = rawTargetSoc > 100
+            ? `ستمتلئ البطارية (100%) خلال ${formatDurationHuman(hoursToFull)} فقط.`
+            : `الوقت اللازم للامتلاء (100%) من ${currentSoc}%: ${formatDurationHuman(hoursToFull)}`;
+          overflowNoticeEl.classList.remove('hidden');
+        } else if (currentSoc >= 100) {
+          overflowNoticeEl.textContent = 'البطارية ممتلئة بالفعل (100%).';
           overflowNoticeEl.classList.remove('hidden');
         } else {
           overflowNoticeEl.classList.add('hidden');
@@ -711,17 +741,21 @@
         barAddedEl.style.width = `${barConsumedWidth}%`;
         batteryRangeLabelEl.textContent = `من ${currentSoc}% إلى ${formatFixed(flooredTargetSoc)}%`;
 
-        if (rawTargetSoc < 0 && power > 0) {
+        if (power > 0 && currentSoc > 0) {
           const availableKwh = (currentSoc / 100) * capacity;
           const hoursToEmpty = availableKwh / power;
-          overflowNoticeEl.textContent = `ستفرغ البطارية (0%) خلال ${describeDuration(hoursToEmpty)} فقط.`;
+          overflowNoticeEl.textContent = rawTargetSoc < 0
+            ? `ستفرغ البطارية (0%) خلال ${formatDurationHuman(hoursToEmpty)} فقط.`
+            : `الوقت المتبقي حتى 0% من ${currentSoc}%: ${formatDurationHuman(hoursToEmpty)}`;
+          overflowNoticeEl.classList.remove('hidden');
+        } else if (currentSoc <= 0) {
+          overflowNoticeEl.textContent = 'البطارية فارغة بالفعل (0%).';
           overflowNoticeEl.classList.remove('hidden');
         } else {
           overflowNoticeEl.classList.add('hidden');
         }
       }
 
-      formulaTextEl.textContent = `(${formatNum(power)} × ${formatNum(hours, 2)} ÷ ${formatNum(capacity)}) × 100 = ${formatFixed(pctDelta)}%`;
 
       updatePresetStyles(power, hours);
       renderQuickTable(capacity, power);
@@ -825,18 +859,59 @@
       if (savedTheme === 'dark') applyTheme('dark');
     } catch (e) {}
 
+    const fontSizeBtn = document.getElementById('fontSizeBtn');
+    const fontSizeLabel = document.getElementById('fontSizeLabel');
     const deyeFetchBtn = document.getElementById('deyeFetchBtn');
     const deyeSettingsToggle = document.getElementById('deyeSettingsToggle');
     const deyeSettingsPanel = document.getElementById('deyeSettingsPanel');
     const deyeWorkerUrlInput = document.getElementById('deyeWorkerUrlInput');
     const deyeSaveUrlBtn = document.getElementById('deyeSaveUrlBtn');
     const deyeStatusText = document.getElementById('deyeStatusText');
+    const deyeTimeBadge = document.getElementById('deyeTimeBadge');
+
+    const fontSizes = ['sm', 'md', 'lg'];
+    let fontSizeIndex = 0;
+
+    function applyFontSize(idx) {
+      fontSizeIndex = ((idx % fontSizes.length) + fontSizes.length) % fontSizes.length;
+      const key = fontSizes[fontSizeIndex];
+      document.documentElement.classList.remove('font-md', 'font-lg');
+      if (key === 'md') {
+        document.documentElement.classList.add('font-md');
+        fontSizeLabel.textContent = 'متوسط';
+      } else if (key === 'lg') {
+        document.documentElement.classList.add('font-lg');
+        fontSizeLabel.textContent = 'كبير';
+      } else {
+        fontSizeLabel.textContent = 'أ+';
+      }
+      try {
+        localStorage.setItem('solar_calc_font_size', key);
+      } catch (e) {}
+    }
+
+    fontSizeBtn.addEventListener('click', () => applyFontSize(fontSizeIndex + 1));
+    try {
+      const savedFs = localStorage.getItem('solar_calc_font_size');
+      if (savedFs === 'md') applyFontSize(1);
+      else if (savedFs === 'lg') applyFontSize(2);
+    } catch (e) {}
+
+    function formatWesternTime(unixSec) {
+      const d = new Date(Number(unixSec) * 1000);
+      let h = d.getHours();
+      const m = String(d.getMinutes()).padStart(2, '0');
+      const period = h >= 12 ? 'م' : 'ص';
+      h = h % 12;
+      if (h === 0) h = 12;
+      return `${h}:${m} ${period}`;
+    }
 
     function showDeyeStatus(msg, isError = false) {
       deyeStatusText.textContent = msg;
       deyeStatusText.className = isError
-        ? 'text-xs text-rose-700 font-semibold'
-        : 'text-xs text-emerald-700 font-semibold';
+        ? 'text-sm text-rose-700 font-bold mt-2'
+        : 'text-base text-emerald-700 font-extrabold mt-2';
     }
 
     try {
@@ -911,15 +986,16 @@
           calculate();
         }
 
-        let timeNote = '';
         if (data.lastUpdateTime) {
-          const d = new Date(Number(data.lastUpdateTime) * 1000);
-          timeNote = ` (${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })})`;
+          deyeTimeBadge.textContent = `آخر تحديث: ${formatWesternTime(data.lastUpdateTime)}`;
+          deyeTimeBadge.classList.remove('hidden');
+        } else {
+          deyeTimeBadge.classList.add('hidden');
         }
-        showDeyeStatus(`البطارية: ${soc}%${powerNote}${timeNote}`);
+        showDeyeStatus(`البطارية الآن: ${soc}%${powerNote}`);
       } catch (err) {
-        const detail = err && err.message ? err.message : '';
-        showDeyeStatus(`تعذر الجلب (${detail}). إذا كنت تجرب داخل المعاينة، افتح رابط GitHub Pages مباشرة.`, true);
+        deyeTimeBadge.classList.add('hidden');
+        showDeyeStatus('تعذر الاتصال حالياً، تحقق من اتصال الإنترنت وحاول مرة أخرى.', true);
       } finally {
         deyeFetchBtn.disabled = false;
       }
