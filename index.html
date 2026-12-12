@@ -266,13 +266,39 @@
     body.dark .flow-card { background-color: #1e293b; border-color: #334155; }
     .flow-stage {
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      grid-template-rows: auto auto auto;
-      gap: 0.5rem;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas:
+        "solar solar"
+        "hub hub"
+        "battery home"
+        "grid grid";
+      gap: 0.65rem;
       align-items: center;
       justify-items: center;
-      max-width: 44rem;
+      max-width: 46rem;
       margin: 0 auto;
+    }
+    .area-solar { grid-area: solar; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 13rem; }
+    .area-hub { grid-area: hub; display: flex; flex-direction: column; align-items: center; }
+    .area-battery { grid-area: battery; display: flex; flex-direction: column-reverse; align-items: center; width: 100%; }
+    .area-home { grid-area: home; display: flex; flex-direction: column-reverse; align-items: center; width: 100%; }
+    .area-grid { grid-area: grid; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 13rem; }
+    .area-battery .flow-conn-h,
+    .area-home .flow-conn-h { transform: rotate(90deg); margin: 0.15rem 0; width: 2.25rem; height: 1.5rem; }
+
+    @media (min-width: 640px) {
+      .flow-stage {
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        grid-template-areas:
+          ". solar ."
+          "battery hub home"
+          ". grid .";
+        gap: 0.5rem;
+      }
+      .area-solar, .area-grid { max-width: 12.5rem; }
+      .area-battery, .area-home { flex-direction: row; }
+      .area-battery .flow-conn-h,
+      .area-home .flow-conn-h { transform: none; margin: 0; width: 3.5rem; height: 2rem; }
     }
     .flow-box {
       width: 100%;
@@ -303,7 +329,7 @@
     .flow-icon { width: 2.6rem; height: 2.6rem; flex-shrink: 0; }
     .flow-label { font-size: 0.78rem; font-weight: 700; color: #64748b; line-height: 1.3; }
     body.dark .flow-label { color: #94a3b8; }
-    .flow-value { font-size: 0.95rem; font-weight: 800; color: #0f172a; line-height: 1.3; word-break: break-word; }
+    .flow-value { font-size: 0.95rem; font-weight: 800; color: #0f172a; line-height: 1.3; }
     body.dark .flow-value { color: #f8fafc; }
     .flow-badge { font-size: 0.72rem; font-weight: 700; color: #059669; }
     body.dark .flow-badge { color: #34d399; }
@@ -554,11 +580,9 @@
         </svg>
 
         <div class="flow-stage" dir="ltr">
-          <!-- Row 1: Solar (Center) -->
-          <div></div>
-          <div class="flex flex-col items-center">
-            <div class="flow-box" style="min-width: 9rem;">
-              <!-- Solar Panel SVG -->
+          <!-- Solar -->
+          <div class="area-solar">
+            <div class="flow-box">
               <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
                 <polygon points="14,16 50,16 58,42 6,42" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.5" stroke-linejoin="round"/>
                 <line x1="26" y1="16" x2="22" y2="42" stroke="#93c5fd" stroke-width="1.8"/>
@@ -574,12 +598,10 @@
               <path id="lineSolar" d="M 16 2 L 16 32" class="flow-line-idle" />
             </svg>
           </div>
-          <div></div>
 
-          <!-- Row 2: Battery (Left) -- Inverter (Center) -- Home (Right) -->
-          <div class="flex items-center w-full">
+          <!-- Battery -->
+          <div class="area-battery">
             <div class="flow-box flex-1">
-              <!-- Battery SVG -->
               <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
                 <rect x="14" y="14" width="36" height="42" rx="6" fill="#334155" stroke="#64748b" stroke-width="2.5"/>
                 <rect x="22" y="8" width="6" height="6" rx="1.5" fill="#ef4444"/>
@@ -596,23 +618,25 @@
             </svg>
           </div>
 
-          <div class="flow-hub-box">
-            <!-- Inverter SVG -->
-            <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
-              <rect x="16" y="10" width="32" height="44" rx="6" fill="#0f766e" stroke="#34d399" stroke-width="2.5"/>
-              <rect x="22" y="18" width="20" height="12" rx="2" fill="#f59e0b"/>
-              <circle cx="26" cy="40" r="2.5" fill="#a7f3d0"/>
-              <circle cx="38" cy="40" r="2.5" fill="#a7f3d0"/>
-            </svg>
-            <span class="flow-badge">انفرتر Deye</span>
+          <!-- Inverter Hub -->
+          <div class="area-hub">
+            <div class="flow-hub-box">
+              <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
+                <rect x="16" y="10" width="32" height="44" rx="6" fill="#0f766e" stroke="#34d399" stroke-width="2.5"/>
+                <rect x="22" y="18" width="20" height="12" rx="2" fill="#f59e0b"/>
+                <circle cx="26" cy="40" r="2.5" fill="#a7f3d0"/>
+                <circle cx="38" cy="40" r="2.5" fill="#a7f3d0"/>
+              </svg>
+              <span class="flow-badge">انفرتر Deye</span>
+            </div>
           </div>
 
-          <div class="flex items-center w-full">
+          <!-- Home -->
+          <div class="area-home">
             <svg viewBox="0 0 56 32" class="flow-conn-h shrink-0">
               <path id="lineHome" d="M 4 16 L 52 16" class="flow-line-idle" />
             </svg>
             <div class="flow-box flex-1">
-              <!-- House SVG -->
               <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
                 <path d="M10 30 L32 12 L54 30" stroke="#3b82f6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
                 <rect x="16" y="30" width="32" height="24" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
@@ -626,14 +650,12 @@
             </div>
           </div>
 
-          <!-- Row 3: Grid (Center) -->
-          <div></div>
-          <div class="flex flex-col items-center">
+          <!-- Grid -->
+          <div class="area-grid">
             <svg viewBox="0 0 32 36" class="flow-conn-v">
               <path id="lineGrid" d="M 16 34 L 16 4" class="flow-line-idle" />
             </svg>
-            <div class="flow-box" style="min-width: 9rem;">
-              <!-- Grid Pylon Tower SVG -->
+            <div class="flow-box">
               <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
                 <path d="M22 54 L28 14 L36 14 L42 54 M16 24 L48 24 M14 36 L50 36 M24 44 L40 44 M28 14 L32 8 L36 14" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
                 <line x1="25" y1="36" x2="39" y2="24" stroke="#8b5cf6" stroke-width="2"/>
@@ -644,7 +666,6 @@
               <span id="flowGridState" class="flow-label">متوقفة</span>
             </div>
           </div>
-          <div></div>
         </div>
 
         <div id="flowSummaryBanner" class="mt-3 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600 text-center">
