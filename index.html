@@ -1122,6 +1122,7 @@
         return;
       }
 
+      const hasFullFlow = data.generationPowerW !== undefined || data.consumptionPowerW !== undefined;
       const solarW = Math.max(0, Math.round(Number(data.generationPowerW || 0)));
       const homeW = Math.max(0, Math.round(Number(data.consumptionPowerW || 0)));
       const soc = Math.max(0, Math.min(100, Math.round(Number(data.batterySOC || 0))));
@@ -1135,8 +1136,12 @@
         batSignedW = Math.abs(Math.round(Number(data.dischargePowerW)));
       }
 
-      // Energy balance: Grid = Home - Solar - BatSignedW (positive = importing, negative = exporting)
-      let gridSignedW = homeW - solarW - batSignedW;
+      let gridSignedW = 0;
+      if (data.wirePowerW !== null && data.wirePowerW !== undefined) {
+        gridSignedW = Math.round(Number(data.wirePowerW));
+      } else if (hasFullFlow) {
+        gridSignedW = homeW - solarW - batSignedW;
+      }
       const zeroExport = document.getElementById('zeroExportToggle')?.checked ?? true;
       if (gridSignedW < 0 && (zeroExport || Math.abs(gridSignedW) < 150)) {
         gridSignedW = 0;
@@ -1219,8 +1224,12 @@
         flowSourceBadge.textContent = 'بيانات حية من Deye Cloud';
       }
 
-      const batStatus = batSignedW < -15 ? 'البطارية تشحن' : (batSignedW > 15 ? 'البطارية تفرّغ' : 'البطارية في وضع السكون');
-      flowSummaryBanner.textContent = `${batStatus} • الإنتاج الشمسي ${formatFlowPower(solarW)} • استهلاك المنزل ${formatFlowPower(homeW)}`;
+      if (!hasFullFlow) {
+        flowSummaryBanner.textContent = 'تنبيه: حدّث كود Cloudflare Worker بالنسخة الجديدة لتظهر قراءة الألواح والمنزل والشبكة.';
+      } else {
+        const batStatus = batSignedW < -15 ? 'البطارية تشحن' : (batSignedW > 15 ? 'البطارية تفرّغ' : 'البطارية في وضع السكون');
+        flowSummaryBanner.textContent = `${batStatus} • الإنتاج الشمسي ${formatFlowPower(solarW)} • استهلاك المنزل ${formatFlowPower(homeW)}`;
+      }
     }
 
     function setActiveTab(tab) {
