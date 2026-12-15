@@ -1027,7 +1027,7 @@
           const hoursToFull = neededKwh / power;
           overflowNoticeEl.textContent = rawTargetSoc > 100
             ? `ستمتلئ البطارية (100%) خلال ${formatDurationHuman(hoursToFull)} فقط.`
-            : `الوقت اللازم للامتلاء (100%) من ${currentSoc}%: ${formatDurationHuman(hoursToFull)}`;
+            : `الوقت اللازم للامتلاء (من ${currentSoc}% إلى 100%): ${formatDurationHuman(hoursToFull)}`;
           overflowNoticeEl.classList.remove('hidden');
         } else if (currentSoc >= 100) {
           overflowNoticeEl.textContent = 'البطارية ممتلئة بالفعل (100%).';
@@ -1050,7 +1050,7 @@
           const hoursToMin = availableKwh / power;
           overflowNoticeEl.textContent = rawTargetSoc < minDischargeSoc
             ? `ستصل البطارية للحد الأدنى (${minDischargeSoc}%) خلال ${formatDurationHuman(hoursToMin)} فقط.`
-            : `الوقت المتبقي للوصول إلى ${minDischargeSoc}% من ${currentSoc}%: ${formatDurationHuman(hoursToMin)}`;
+            : `الوقت المتبقي للوصول (من ${currentSoc}% إلى ${minDischargeSoc}%): ${formatDurationHuman(hoursToMin)}`;
           overflowNoticeEl.classList.remove('hidden');
         } else if (currentSoc <= minDischargeSoc) {
           overflowNoticeEl.textContent = `البطارية عند الحد الأدنى للتفريغ (${minDischargeSoc}%) أو أقل.`;
