@@ -239,7 +239,9 @@
     body.dark #unitHoursBtn.bg-white,
     body.dark #unitMinsBtn.bg-white,
     body.dark #unitKwBtn.bg-white,
-    body.dark #unitWBtn.bg-white { background-color: #334155; color: #34d399; }
+    body.dark #unitWBtn.bg-white,
+    body.dark #flowUnitWBtn.bg-white,
+    body.dark #flowUnitKwBtn.bg-white { background-color: #334155; color: #34d399; }
 
     .deye-box { margin-top: 0.75rem; padding: 0.75rem; border-radius: 1rem; background-color: #f8fafc; border: 1px solid #e2e8f0; }
     body.dark .deye-box { background-color: #0f172a; border-color: #334155; }
@@ -355,6 +357,11 @@
     .flow-line-reverse { stroke-width: 3.5; stroke-dasharray: 8 6; fill: none; stroke-linecap: round; animation: flowReverse 1s linear infinite; }
     @keyframes flowForward { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
     @keyframes flowReverse { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 28; } }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 50; }
+    .modal-card { width: 100%; max-width: 24rem; background-color: #ffffff; border-radius: 1.5rem; padding: 1.25rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); border: 1px solid #e2e8f0; }
+    body.dark .modal-card { background-color: #1e293b; border-color: #334155; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
@@ -433,7 +440,6 @@
         <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-3.5 sm:min-w-[180px] border border-white/15">
           <div id="hourlyRateLabel" class="text-xs text-emerald-100 mb-1">معدل الزيادة بالساعة</div>
           <div id="hourlyRateText" class="text-xl font-bold tabular-nums">27.89% / ساعة</div>
-          <div id="fullChargeTimeText" class="text-xs text-emerald-100 mt-1">من 0% إلى 100%: 3.59 ساعة</div>
         </div>
       </div>
 
@@ -461,7 +467,6 @@
       <div>
         <div class="flex items-center justify-between mb-1.5">
           <label for="capacityInput" class="text-sm font-bold text-slate-700">سعة البطارية الكلية (كيلوواط ساعي - kWh)</label>
-          <button id="defaultCapBtn" type="button" class="text-xs text-emerald-700 hover:underline font-semibold">الافتراضي: 14.34</button>
         </div>
         <input id="capacityInput" type="number" step="0.01" min="0.1" value="14.34"
           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
@@ -574,9 +579,15 @@
     <!-- Tab 2: Solarman-style Power Flow View -->
     <div id="tabFlowView" class="hidden space-y-5">
       <section class="flow-card">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm sm:text-base font-extrabold text-slate-800">مخطط تدفق الطاقة</h2>
-          <span id="flowSourceBadge" class="text-xs font-semibold text-slate-500">بيانات تجريبية — اضغط تحديث أعلاه</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-800">مخطط تدفق الطاقة</h2>
+            <span id="flowSourceBadge" class="text-xs font-semibold text-slate-500">بيانات تجريبية — اضغط تحديث أعلاه</span>
+          </div>
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <button id="flowUnitWBtn" type="button" class="px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition">واط</button>
+            <button id="flowUnitKwBtn" type="button" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition">كيلوواط</button>
+          </div>
         </div>
 
         <!-- Shared SVG arrow markers -->
@@ -594,7 +605,7 @@
         <div class="flow-stage" dir="ltr">
           <!-- Solar -->
           <div class="area-solar">
-            <div class="flow-box">
+            <div class="flow-box" dir="rtl">
               <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
                 <polygon points="14,16 50,16 58,42 6,42" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.5" stroke-linejoin="round"/>
                 <line x1="26" y1="16" x2="22" y2="42" stroke="#93c5fd" stroke-width="1.8"/>
@@ -604,7 +615,8 @@
                 <circle cx="52" cy="11" r="5" fill="#fbbf24"/>
               </svg>
               <span class="flow-label">الألواح الشمسية</span>
-              <span id="flowSolarVal" class="flow-value tabular-nums">0 واط</span>
+              <span id="flowSolarVal" class="flow-value">0 واط</span>
+              <span id="flowSolarState" class="flow-label">متوقفة</span>
             </div>
             <svg viewBox="0 0 32 36" class="flow-conn-v">
               <path id="lineSolar" d="M 16 2 L 16 32" class="flow-line-idle" />
@@ -613,7 +625,7 @@
 
           <!-- Battery -->
           <div class="area-battery">
-            <div class="flow-box flex-1">
+            <div class="flow-box flex-1" dir="rtl">
               <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
                 <rect x="14" y="14" width="36" height="42" rx="6" fill="#334155" stroke="#64748b" stroke-width="2.5"/>
                 <rect x="22" y="8" width="6" height="6" rx="1.5" fill="#ef4444"/>
@@ -622,8 +634,9 @@
                 <path d="M34 25 L26 37 H32 L30 47 L38 35 H32 Z" fill="#34d399"/>
               </svg>
               <span class="flow-label">البطارية</span>
-              <span id="flowBatSoc" class="flow-badge tabular-nums">58%</span>
-              <span id="flowBatVal" class="flow-value tabular-nums">0 واط</span>
+              <span id="flowBatSoc" class="flow-badge">58%</span>
+              <span id="flowBatVal" class="flow-value">0 واط</span>
+              <span id="flowBatState" class="flow-label">خاملة</span>
             </div>
             <svg viewBox="0 0 56 32" class="flow-conn-h shrink-0">
               <path id="lineBattery" d="M 52 16 L 4 16" class="flow-line-idle" />
@@ -632,7 +645,7 @@
 
           <!-- Inverter Hub -->
           <div class="area-hub">
-            <div class="flow-hub-box">
+            <div class="flow-hub-box" dir="rtl">
               <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
                 <rect x="16" y="10" width="32" height="44" rx="6" fill="#0f766e" stroke="#34d399" stroke-width="2.5"/>
                 <rect x="22" y="18" width="20" height="12" rx="2" fill="#f59e0b"/>
@@ -648,7 +661,7 @@
             <svg viewBox="0 0 56 32" class="flow-conn-h shrink-0">
               <path id="lineHome" d="M 4 16 L 52 16" class="flow-line-idle" />
             </svg>
-            <div class="flow-box flex-1">
+            <div class="flow-box flex-1" dir="rtl">
               <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
                 <path d="M10 30 L32 12 L54 30" stroke="#3b82f6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
                 <rect x="16" y="30" width="32" height="24" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
@@ -657,7 +670,7 @@
                 <rect x="39" y="34" width="5" height="5" rx="1" fill="#fbbf24"/>
               </svg>
               <span class="flow-label">المنزل</span>
-              <span id="flowHomeVal" class="flow-value tabular-nums">0 واط</span>
+              <span id="flowHomeVal" class="flow-value">0 واط</span>
               <span class="flow-label">استهلاك</span>
             </div>
           </div>
@@ -667,14 +680,14 @@
             <svg viewBox="0 0 32 36" class="flow-conn-v">
               <path id="lineGrid" d="M 16 34 L 16 4" class="flow-line-idle" />
             </svg>
-            <div class="flow-box">
+            <div class="flow-box" dir="rtl">
               <svg viewBox="0 0 64 64" class="flow-icon" fill="none">
                 <path d="M22 54 L28 14 L36 14 L42 54 M16 24 L48 24 M14 36 L50 36 M24 44 L40 44 M28 14 L32 8 L36 14" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
                 <line x1="25" y1="36" x2="39" y2="24" stroke="#8b5cf6" stroke-width="2"/>
                 <line x1="39" y1="36" x2="25" y2="24" stroke="#8b5cf6" stroke-width="2"/>
               </svg>
               <span class="flow-label">شبكة الكهرباء</span>
-              <span id="flowGridVal" class="flow-value tabular-nums">0 واط</span>
+              <span id="flowGridVal" class="flow-value">0 واط</span>
               <span id="flowGridState" class="flow-label">متوقفة</span>
             </div>
           </div>
@@ -688,6 +701,18 @@
           <span>نظام بدون تصدير للشبكة (Zero Export)</span>
         </label>
       </section>
+    </div>
+  </div>
+
+  <!-- Capacity Change Confirmation Modal -->
+  <div id="capConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="capModalTitle">
+    <div class="modal-card">
+      <h3 id="capModalTitle" class="text-base font-extrabold text-slate-900 mb-2">تأكيد تغيير سعة البطارية</h3>
+      <p id="capModalMsg" class="text-sm text-slate-600 mb-4">هل أنت متأكد من تغيير سعة البطارية؟</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="capCancelBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-700 hover:bg-slate-50">إلغاء</button>
+        <button id="capConfirmBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white">تأكيد التغيير</button>
+      </div>
     </div>
   </div>
 
@@ -706,8 +731,20 @@
 
     const flowSourceBadge = document.getElementById('flowSourceBadge');
     const flowSolarVal = document.getElementById('flowSolarVal');
+    const flowSolarState = document.getElementById('flowSolarState');
     const flowBatSoc = document.getElementById('flowBatSoc');
     const flowBatVal = document.getElementById('flowBatVal');
+    const flowBatState = document.getElementById('flowBatState');
+    const flowUnitWBtn = document.getElementById('flowUnitWBtn');
+    const flowUnitKwBtn = document.getElementById('flowUnitKwBtn');
+    const capConfirmModal = document.getElementById('capConfirmModal');
+    const capModalMsg = document.getElementById('capModalMsg');
+    const capCancelBtn = document.getElementById('capCancelBtn');
+    const capConfirmBtn = document.getElementById('capConfirmBtn');
+
+    let flowPowerUnit = 'w'; // 'w' | 'kw' (independent from calculator powerUnit)
+    let lastConfirmedCapacity = '14.34';
+    let pendingCapacity = null;
     const flowHomeVal = document.getElementById('flowHomeVal');
     const flowGridVal = document.getElementById('flowGridVal');
     const flowGridState = document.getElementById('flowGridState');
@@ -720,14 +757,12 @@
     let lastDeyeData = null;
     const unitHoursBtn = document.getElementById('unitHoursBtn');
     const unitMinsBtn = document.getElementById('unitMinsBtn');
-    const defaultCapBtn = document.getElementById('defaultCapBtn');
     const resetBtn = document.getElementById('resetBtn');
 
     const percentGainEl = document.getElementById('percentGain');
     const addedKwhTextEl = document.getElementById('addedKwhText');
     const durationTextEl = document.getElementById('durationText');
     const hourlyRateTextEl = document.getElementById('hourlyRateText');
-    const fullChargeTimeTextEl = document.getElementById('fullChargeTimeText');
     const batteryRangeLabelEl = document.getElementById('batteryRangeLabel');
     const currentSocDisplayEl = document.getElementById('currentSocDisplay');
     const barCurrentEl = document.getElementById('barCurrent');
@@ -975,17 +1010,7 @@
       const minDischargeSoc = Math.min(95, Math.max(0, parseFloat(minDischargeInput.value) || 0));
       minDischargeDisplay.textContent = `${minDischargeSoc}%`;
 
-      if (power > 0) {
-        const fullHours = capacity / power;
-        const dischargeSpanHours = ((100 - minDischargeSoc) / 100) * capacity / power;
-        fullChargeTimeTextEl.textContent = calcMode === 'charge'
-          ? `من 0% إلى 100%: ${formatDurationHuman(fullHours)}`
-          : `من 100% إلى ${minDischargeSoc}%: ${formatDurationHuman(dischargeSpanHours)}`;
-      } else {
-        fullChargeTimeTextEl.textContent = calcMode === 'charge'
-          ? 'أدخل قدرة شحن أكبر من 0'
-          : 'أدخل قدرة تفريغ أكبر من 0';
-      }
+
 
       if (calcMode === 'charge') {
         const rawTargetSoc = currentSoc + pctDelta;
@@ -1052,7 +1077,40 @@
       } catch (e) {}
     }
 
-    capacityInput.addEventListener('input', calculate);
+    capacityInput.addEventListener('change', () => {
+      const val = capacityInput.value.trim();
+      const num = parseFloat(val);
+      if (!Number.isFinite(num) || num <= 0) {
+        capacityInput.value = lastConfirmedCapacity;
+        calculate();
+        return;
+      }
+      if (val !== lastConfirmedCapacity) {
+        pendingCapacity = val;
+        capModalMsg.textContent = `هل أنت متأكد من تغيير سعة البطارية من ${lastConfirmedCapacity} إلى ${val} كيلوواط ساعي؟`;
+        capConfirmModal.classList.remove('hidden');
+      }
+    });
+
+    capCancelBtn.addEventListener('click', () => {
+      capacityInput.value = lastConfirmedCapacity;
+      pendingCapacity = null;
+      capConfirmModal.classList.add('hidden');
+      calculate();
+    });
+
+    capConfirmBtn.addEventListener('click', () => {
+      if (pendingCapacity !== null) {
+        lastConfirmedCapacity = pendingCapacity;
+        capacityInput.value = lastConfirmedCapacity;
+      }
+      pendingCapacity = null;
+      capConfirmModal.classList.add('hidden');
+      calculate();
+    });
+
+    flowUnitWBtn.addEventListener('click', () => setFlowPowerUnit('w'));
+    flowUnitKwBtn.addEventListener('click', () => setFlowPowerUnit('kw'));
     powerInput.addEventListener('input', calculate);
     durationInput.addEventListener('input', calculate);
     currentSocInput.addEventListener('input', calculate);
@@ -1061,11 +1119,6 @@
     unitMinsBtn.addEventListener('click', () => setUnit('minutes'));
     unitKwBtn.addEventListener('click', () => setPowerUnit('kw'));
     unitWBtn.addEventListener('click', () => setPowerUnit('w'));
-
-    defaultCapBtn.addEventListener('click', () => {
-      capacityInput.value = '14.34';
-      calculate();
-    });
 
     themeToggleBtn.addEventListener('click', () => {
       applyTheme(theme === 'light' ? 'dark' : 'light');
@@ -1076,6 +1129,7 @@
 
     resetBtn.addEventListener('click', () => {
       capacityInput.value = '14.34';
+      lastConfirmedCapacity = '14.34';
       powerUnit = 'kw';
       powerInput.step = '0.1';
       powerInput.value = '4';
@@ -1120,22 +1174,20 @@
     try {
       const saved = JSON.parse(localStorage.getItem('solar_calc_state') || 'null');
       if (saved) {
-        if (saved.capacity) capacityInput.value = saved.capacity;
+        if (saved.capacity) {
+          capacityInput.value = saved.capacity;
+          lastConfirmedCapacity = saved.capacity;
+        }
         if (saved.powerUnit === 'w') setPowerUnit('w', false);
         if (saved.power) powerInput.value = saved.power;
-        if (saved.durationUnit === 'minutes') {
-          durationUnit = 'minutes';
-          durationInput.step = '5';
-          unitMinsBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition';
-          unitHoursBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition';
-        }
-        if (saved.duration) durationInput.value = saved.duration;
         if (saved.currentSoc !== undefined) currentSocInput.value = saved.currentSoc;
         if (saved.minDischargeSoc !== undefined) minDischargeInput.value = saved.minDischargeSoc;
         if (saved.calcMode === 'discharge') {
           setCalcMode('discharge');
         }
       }
+      const savedFlowUnit = localStorage.getItem('flow_power_unit');
+      if (savedFlowUnit === 'kw') setFlowPowerUnit('kw');
       const savedTheme = localStorage.getItem('solar_calc_theme');
       if (savedTheme === 'dark') applyTheme('dark');
     } catch (e) {}
@@ -1221,9 +1273,24 @@
       if (url) showDeyeStatus('تم حفظ رابط الوسيط بنجاح.');
     });
 
+    function setFlowPowerUnit(newUnit) {
+      flowPowerUnit = newUnit === 'kw' ? 'kw' : 'w';
+      if (flowPowerUnit === 'w') {
+        flowUnitWBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition';
+        flowUnitKwBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition';
+      } else {
+        flowUnitKwBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition';
+        flowUnitWBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition';
+      }
+      try {
+        localStorage.setItem('flow_power_unit', flowPowerUnit);
+      } catch (e) {}
+      renderPowerFlow(lastDeyeData);
+    }
+
     function formatFlowPower(watts) {
       const absW = Math.round(Math.abs(watts || 0));
-      if (powerUnit === 'w') return `${absW} واط`;
+      if (flowPowerUnit === 'w') return `${absW} واط`;
       return `${Number((absW / 1000).toFixed(2))} ك.و`;
     }
 
@@ -1266,11 +1333,13 @@
 
       // Solar -> Hub (vertical 32x36)
       if (solarW > 15) {
+        flowSolarState.textContent = 'توليد';
         lineSolar.setAttribute('d', 'M 16 2 L 16 30');
         lineSolar.setAttribute('class', 'flow-line-active');
         lineSolar.setAttribute('marker-end', 'url(#arrowAmber)');
         lineSolar.style.stroke = '#f59e0b';
       } else {
+        flowSolarState.textContent = 'متوقفة';
         lineSolar.setAttribute('d', 'M 16 2 L 16 32');
         lineSolar.setAttribute('class', 'flow-line-idle');
         lineSolar.removeAttribute('marker-end');
@@ -1292,19 +1361,22 @@
 
       // Battery <-> Hub (horizontal 56x32: Battery is on left, Hub on right)
       if (batSignedW < -15) {
-        flowBatVal.textContent = `شحن ${formatFlowPower(batSignedW)}`;
+        flowBatVal.textContent = formatFlowPower(batSignedW);
+        flowBatState.textContent = 'شحن';
         lineBattery.setAttribute('d', 'M 52 16 L 6 16');
         lineBattery.setAttribute('class', 'flow-line-active');
         lineBattery.setAttribute('marker-end', 'url(#arrowGreen)');
         lineBattery.style.stroke = '#10b981';
       } else if (batSignedW > 15) {
-        flowBatVal.textContent = `تفريغ ${formatFlowPower(batSignedW)}`;
+        flowBatVal.textContent = formatFlowPower(batSignedW);
+        flowBatState.textContent = 'تفريغ';
         lineBattery.setAttribute('d', 'M 4 16 L 50 16');
         lineBattery.setAttribute('class', 'flow-line-active');
         lineBattery.setAttribute('marker-end', 'url(#arrowOrange)');
         lineBattery.style.stroke = '#f97316';
       } else {
-        flowBatVal.textContent = 'خاملة';
+        flowBatVal.textContent = formatFlowPower(0);
+        flowBatState.textContent = 'خاملة';
         lineBattery.setAttribute('d', 'M 52 16 L 4 16');
         lineBattery.setAttribute('class', 'flow-line-idle');
         lineBattery.removeAttribute('marker-end');
@@ -1313,7 +1385,7 @@
 
       // Grid <-> Hub (vertical 32x36: Grid is at bottom, Hub at top)
       if (gridSignedW > 15) {
-        flowGridState.textContent = 'سحب من الشبكة';
+        flowGridState.textContent = 'تغذية من الكهرباء';
         lineGrid.setAttribute('d', 'M 16 34 L 16 6');
         lineGrid.setAttribute('class', 'flow-line-active');
         lineGrid.setAttribute('marker-end', 'url(#arrowPurple)');
