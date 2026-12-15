@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="شحن البطارية" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-  <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23059669'/%3E%3Cpath d='M280 96L136 288h112l-24 128 152-192H264l16-128z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23059669'/%3E%3Cpath d='M280 96L136 288h112l-24 128 152-192H264l16-128z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="manifest" id="pwaManifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22%D8%AD%D8%A7%D8%B3%D8%A8%D8%A9%20%D8%B4%D8%AD%D9%86%20%D8%A7%D9%84%D8%A8%D8%B7%D8%A7%D8%B1%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B4%D9%85%D8%B3%D9%8A%D8%A9%22%2C%22short_name%22%3A%22%D8%B4%D8%AD%D9%86%20%D8%A7%D9%84%D8%A8%D8%B7%D8%A7%D8%B1%D9%8A%D8%A9%22%2C%22description%22%3A%22%D8%AD%D8%A7%D8%B3%D8%A8%D8%A9%20%D8%B3%D8%B1%D9%8A%D8%B9%D8%A9%20%D9%84%D9%86%D8%B3%D8%A8%D8%A9%20%D8%B2%D9%8A%D8%A7%D8%AF%D8%A9%20%D8%B4%D8%AD%D9%86%20%D8%A7%D9%84%D8%A8%D8%B7%D8%A7%D8%B1%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B4%D9%85%D8%B3%D9%8A%D8%A9%22%2C%22start_url%22%3A%22./%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22dir%22%3A%22rtl%22%2C%22lang%22%3A%22ar%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%23059669%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage/svg%2Bxml%2C%253Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20512%20512%27%253E%253Crect%20width%3D%27512%27%20height%3D%27512%27%20rx%3D%27112%27%20fill%3D%27%2523059669%27/%253E%253Cpath%20d%3D%27M280%2096L136%20288h112l-24%20128%20152-192H264l16-128z%27%20fill%3D%27%2523ffffff%27/%253E%253C/svg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image/svg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html { line-height: 1.5; -webkit-text-size-adjust: 100%; font-size: 16px; }
@@ -717,15 +717,15 @@
           <label for="gridAmpereInput" class="text-xs sm:text-sm font-bold text-slate-700 shrink-0">أمبير الشحن (Grid Charge Ampere):</label>
           <div class="flex items-center gap-2 flex-1">
             <div class="relative flex-1 min-w-0">
-              <input id="gridAmpereInput" type="number" min="0" max="150" step="1" placeholder="30"
-                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-extrabold text-slate-900 tabular-nums" />
+              <input id="gridAmpereInput" type="number" min="0" max="150" step="1" placeholder="--" disabled
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-extrabold text-slate-900 tabular-nums disabled:opacity-50 disabled:cursor-not-allowed" />
             </div>
             <span class="text-xs font-extrabold text-slate-500 shrink-0">A</span>
-            <button id="readGridAmpBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition shrink-0">قراءة</button>
-            <button id="saveGridAmpBtn" type="button" class="deye-btn py-2 px-4 rounded-xl shrink-0">حفظ</button>
+            <button id="readGridAmpBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">قراءة</button>
+            <button id="saveGridAmpBtn" type="button" disabled class="deye-btn py-2 px-4 rounded-xl shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">حفظ</button>
           </div>
         </div>
-        <div id="gridCtrlStatus" class="text-xs font-semibold text-slate-500 mt-2.5">اضغط «قراءة» لجلب القيمة الحالية من الإنفرتر، أو أدخل القيمة الجديدة واضغط «حفظ».</div>
+        <div id="gridCtrlStatus" class="text-xs font-semibold text-slate-500 mt-2.5">اضغط «قراءة» أولاً لجلب القيمة الحالية من الإنفرتر قبل التعديل.</div>
       </section>
     </div>
   </div>
@@ -1548,29 +1548,63 @@
       }
     }
 
-    function showGridCtrlStatus(msg, isError = false) {
+    let gridReadExpiresAt = 0;
+    let gridReadTimer = null;
+
+    function showGridCtrlStatus(msg, tone = 'ok') {
       gridCtrlStatus.textContent = msg;
-      gridCtrlStatus.className = isError
-        ? 'text-xs font-bold text-rose-700 mt-2.5'
-        : 'text-xs font-bold text-emerald-700 mt-2.5';
+      if (tone === 'err' || tone === true) {
+        gridCtrlStatus.className = 'text-xs font-bold text-rose-700 mt-2.5';
+      } else if (tone === 'muted') {
+        gridCtrlStatus.className = 'text-xs font-semibold text-slate-500 mt-2.5';
+      } else {
+        gridCtrlStatus.className = 'text-xs font-bold text-emerald-700 mt-2.5';
+      }
+    }
+
+    function lockGridEdit(msg = 'اضغط «قراءة» أولاً لجلب القيمة الحالية من الإنفرتر قبل التعديل.', tone = 'muted') {
+      if (gridReadTimer) { clearInterval(gridReadTimer); gridReadTimer = null; }
+      gridReadExpiresAt = 0;
+      gridAmpereInput.disabled = true;
+      saveGridAmpBtn.disabled = true;
+      showGridCtrlStatus(msg, tone);
+    }
+
+    function unlockGridEditWindow(seconds, value, prefixText) {
+      if (gridReadTimer) { clearInterval(gridReadTimer); gridReadTimer = null; }
+      gridReadExpiresAt = Date.now() + seconds * 1000;
+      gridAmpereInput.disabled = false;
+      saveGridAmpBtn.disabled = false;
+      const updateTick = () => {
+        const rem = Math.max(0, Math.ceil((gridReadExpiresAt - Date.now()) / 1000));
+        if (rem <= 0) {
+          lockGridEdit('انتهت مهلة القراءة — اضغط «قراءة» مجدداً قبل التعديل.', 'muted');
+          return;
+        }
+        showGridCtrlStatus(`${prefixText}: ${value} A — التعديل متاح (${rem} ث)`, 'ok');
+      };
+      updateTick();
+      gridReadTimer = setInterval(updateTick, 1000);
     }
 
     async function readGridChargeAmpere() {
       const url = normalizeWorkerUrl(deyeWorkerUrlInput.value);
       if (!url) {
         deyeSettingsPanel.classList.remove('hidden');
-        showGridCtrlStatus('أدخل رابط Cloudflare Worker في الإعدادات أولاً.', true);
+        showGridCtrlStatus('أدخل رابط Cloudflare Worker في الإعدادات أولاً.', 'err');
         return;
       }
       const pin = (deyePinInput.value || '').trim();
       if (!pin) {
         deyeSettingsPanel.classList.remove('hidden');
-        showGridCtrlStatus('أدخل رمز PIN في «إعداد رابط الوسيط» بالأعلى مرة واحدة أولاً.', true);
+        showGridCtrlStatus('أدخل رمز PIN في «إعداد رابط الوسيط» بالأعلى مرة واحدة أولاً.', 'err');
         return;
       }
+      if (gridReadTimer) { clearInterval(gridReadTimer); gridReadTimer = null; }
       readGridAmpBtn.disabled = true;
       saveGridAmpBtn.disabled = true;
-      showGridCtrlStatus('جاري قراءة أمبير الشحن من الإنفرتر...');
+      gridAmpereInput.disabled = true;
+      showGridCtrlStatus('جاري قراءة أمبير الشحن من الإنفرتر...', 'muted');
       try {
         const res = await fetch(url, {
           method: 'POST',
@@ -1585,38 +1619,46 @@
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
         gridAmpereInput.value = data.gridChargeAmpere;
-        showGridCtrlStatus(`تمت القراءة بنجاح: ${data.gridChargeAmpere} A`);
+        unlockGridEditWindow(60, data.gridChargeAmpere, 'تمت القراءة بنجاح');
       } catch (err) {
-        showGridCtrlStatus(err.message || 'تعذر قراءة القيمة من الإنفرتر.', true);
+        gridReadExpiresAt = 0;
+        gridAmpereInput.disabled = true;
+        saveGridAmpBtn.disabled = true;
+        showGridCtrlStatus(err.message || 'تعذر قراءة القيمة من الإنفرتر.', 'err');
       } finally {
         readGridAmpBtn.disabled = false;
-        saveGridAmpBtn.disabled = false;
       }
     }
 
     async function saveGridChargeAmpere() {
+      if (Date.now() > gridReadExpiresAt) {
+        lockGridEdit('يجب الضغط على «قراءة» أولاً قبل التعديل.', 'err');
+        return;
+      }
       const url = normalizeWorkerUrl(deyeWorkerUrlInput.value);
       if (!url) {
         deyeSettingsPanel.classList.remove('hidden');
-        showGridCtrlStatus('أدخل رابط Cloudflare Worker في الإعدادات أولاً.', true);
+        showGridCtrlStatus('أدخل رابط Cloudflare Worker في الإعدادات أولاً.', 'err');
         return;
       }
       const pin = (deyePinInput.value || '').trim();
       if (!pin) {
         deyeSettingsPanel.classList.remove('hidden');
-        showGridCtrlStatus('أدخل رمز PIN في «إعداد رابط الوسيط» بالأعلى مرة واحدة أولاً.', true);
+        showGridCtrlStatus('أدخل رمز PIN في «إعداد رابط الوسيط» بالأعلى مرة واحدة أولاً.', 'err');
         return;
       }
       const rawVal = parseFloat(gridAmpereInput.value);
       const amp = Math.round(rawVal);
       if (!Number.isFinite(rawVal) || amp < 0 || amp > 150) {
-        showGridCtrlStatus('أدخل قيمة صحيحة بين 0 و 150 أمبير.', true);
+        showGridCtrlStatus('أدخل قيمة صحيحة بين 0 و 150 أمبير.', 'err');
         return;
       }
       gridAmpereInput.value = amp;
+      if (gridReadTimer) { clearInterval(gridReadTimer); gridReadTimer = null; }
       readGridAmpBtn.disabled = true;
       saveGridAmpBtn.disabled = true;
-      showGridCtrlStatus(`جاري حفظ ${amp} A على الإنفرتر...`);
+      gridAmpereInput.disabled = true;
+      showGridCtrlStatus(`جاري حفظ ${amp} A على الإنفرتر...`, 'muted');
       try {
         const res = await fetch(url, {
           method: 'POST',
@@ -1630,12 +1672,15 @@
         });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
-        showGridCtrlStatus(`تم الحفظ على الإنفرتر بنجاح (${data.gridChargeAmpere} A)`);
+        gridAmpereInput.value = data.gridChargeAmpere;
+        unlockGridEditWindow(60, data.gridChargeAmpere, 'تم الحفظ بنجاح');
       } catch (err) {
-        showGridCtrlStatus(err.message || 'تعذر حفظ القيمة على الإنفرتر.', true);
+        showGridCtrlStatus(err.message || 'تعذر حفظ القيمة على الإنفرتر.', 'err');
+        const stillValid = Date.now() < gridReadExpiresAt;
+        gridAmpereInput.disabled = !stillValid;
+        saveGridAmpBtn.disabled = !stillValid;
       } finally {
         readGridAmpBtn.disabled = false;
-        saveGridAmpBtn.disabled = false;
       }
     }
 
@@ -1647,21 +1692,6 @@
     renderPowerFlow(lastDeyeData);
     if (deyeWorkerUrlInput.value.trim() && navigator.onLine !== false) {
       fetchDeyeData(true);
-    }
-
-    if ('serviceWorker' in navigator) {
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) {
-          refreshing = true;
-          window.location.reload();
-        }
-      });
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
-          reg.update();
-        }).catch(() => {});
-      });
     }
   </script>
 </body>
