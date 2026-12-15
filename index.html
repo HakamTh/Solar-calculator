@@ -1563,6 +1563,11 @@
         return;
       }
       const pin = (deyePinInput.value || '').trim();
+      if (!pin) {
+        deyeSettingsPanel.classList.remove('hidden');
+        showGridCtrlStatus('أدخل رمز PIN في «إعداد رابط الوسيط» بالأعلى مرة واحدة أولاً.', true);
+        return;
+      }
       readGridAmpBtn.disabled = true;
       saveGridAmpBtn.disabled = true;
       showGridCtrlStatus('جاري قراءة أمبير الشحن من الإنفرتر...');
