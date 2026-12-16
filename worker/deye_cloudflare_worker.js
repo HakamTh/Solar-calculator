@@ -1,4 +1,4 @@
-// Cloudflare Worker: Deye Cloud Proxy (Telemetry + Grid Voltage + Grid Charge Ampere Control)
+// Cloudflare Worker: Deye Cloud Proxy (Telemetry + Grid Voltage + Grid Charge Ampere + Reports)
 // Environment Variables (Secrets) in Cloudflare Worker Settings:
 //   DEYE_APP_ID, DEYE_APP_SECRET, DEYE_EMAIL, DEYE_PASSWORD, ADMIN_PIN
 // Optional: DEYE_BASE_URL, DEYE_STATION_ID, DEYE_DEVICE_SN
@@ -149,6 +149,15 @@ async function getDeviceSn(baseUrl, authHeaders, stationId, envSn) {
   return inv?.deviceSn || null;
 }
 
+async function fetchStationHistory(baseUrl, authHeaders, stationId, granularity, startAt, endAt) {
+  const res = await fetch(`${baseUrl}/v1.0/station/history`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ stationId, granularity, startAt, endAt }),
+  });
+  return res.json();
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return jsonResponse({ ok: true });
@@ -187,6 +196,40 @@ export default {
         const listData = await listRes.json();
         if (!listData.stationList || !listData.stationList.length) return jsonResponse({ ok: false, error: 'No station found on this Deye account' }, 404);
         stationId = listData.stationList[0].id;
+      }
+
+      if (action === 'report_day') {
+        const dateStr = String(body.date || url.searchParams.get('date') || '').trim();
+        const startTs = Number(body.startTimestamp || url.searchParams.get('startTimestamp'));
+        const endTs = Number(body.endTimestamp || url.searchParams.get('endTimestamp'));
+        if (!dateStr || !Number.isFinite(startTs) || !Number.isFinite(endTs)) {
+          return jsonResponse({ ok: false, error: 'Missing date or timestamps' }, 400);
+        }
+        const [pwrRes, histData] = await Promise.all([
+          fetch(`${baseUrl}/v1.0/station/history/power`, {
+            method: 'POST', headers: authHeaders,
+            body: JSON.stringify({ stationId, startTimestamp: Math.floor(startTs), endTimestamp: Math.floor(endTs) }),
+          }).then((r) => r.json()),
+          fetchStationHistory(baseUrl, authHeaders, stationId, 1, dateStr, dateStr).catch(() => null),
+        ]);
+        const points = (pwrRes?.stationDataItems || []).map((p) => ({
+          t: Number(p.timeStamp),
+          gen: p.generationPower ?? 0,
+          con: p.consumptionPower ?? 0,
+          pur: p.purchasePower ?? 0,
+          soc: p.batterySOC ?? null,
+        }));
+        const dayItem = (histData?.stationDataItems || [])[0] || null;
+        return jsonResponse({ ok: true, stationId, date: dateStr, points, summary: dayItem });
+      }
+
+      if (action === 'report_period') {
+        const granularity = Number(body.granularity || url.searchParams.get('granularity') || 1);
+        const startAt = String(body.startAt || url.searchParams.get('startAt') || '').trim();
+        const endAt = String(body.endAt || url.searchParams.get('endAt') || '').trim();
+        if (!startAt || !endAt) return jsonResponse({ ok: false, error: 'Missing startAt or endAt' }, 400);
+        const histData = await fetchStationHistory(baseUrl, authHeaders, stationId, granularity, startAt, endAt);
+        return jsonResponse({ ok: true, stationId, granularity, items: histData?.stationDataItems || [] });
       }
 
       if (action === 'read_grid_ampere') {
@@ -265,30 +308,33 @@ export default {
       const latestData = await latestRes.json();
       if (latestData.batterySOC === undefined || latestData.batterySOC === null) return jsonResponse({ ok: false, error: latestData.msg || 'batterySOC not available' }, 502);
 
-if (action === 'debug_voltages') {
-        const deviceSn = await getDeviceSn(baseUrl, authHeaders, stationId, env.DEYE_DEVICE_SN);
-        if (!deviceSn) return jsonResponse({ ok: false, error: 'No deviceSn' }, 404);
-        const devRes = await fetch(`${baseUrl}/v1.0/device/latest`, {
-          method: 'POST', headers: authHeaders, body: JSON.stringify({ deviceList: [deviceSn], deviceType: 'INVERTER' }),
-        });
-        const devData = await devRes.json();
-        const list = devData?.deviceDataList?.[0]?.dataList || [];
-        const voltages = list.filter((i) => String(i.unit || '').trim().toUpperCase() === 'V' || String(i.key || '').toLowerCase().includes('volt') || String(i.key || '').toLowerCase().includes('v'));
-        return jsonResponse({ ok: true, deviceSn, voltages });
-      }
-
       let deviceSn = null;
       let gridVoltageV = null;
+      let dailySummary = null;
+      const todayStr = String(body.today || url.searchParams.get('today') || new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10));
+
       try {
         deviceSn = await getDeviceSn(baseUrl, authHeaders, stationId, env.DEYE_DEVICE_SN);
-        if (deviceSn) {
-          const devRes = await fetch(`${baseUrl}/v1.0/device/latest`, {
-            method: 'POST', headers: authHeaders, body: JSON.stringify({ deviceList: [deviceSn], deviceType: 'INVERTER' }),
-          });
-          const devData = await devRes.json();
-          gridVoltageV = extractGridVoltage(devData?.deviceDataList?.[0]?.dataList);
+        const [devData, histData] = await Promise.all([
+          deviceSn
+            ? fetch(`${baseUrl}/v1.0/device/latest`, {
+                method: 'POST', headers: authHeaders, body: JSON.stringify({ deviceList: [deviceSn], deviceType: 'INVERTER' }),
+              }).then((r) => r.json())
+            : Promise.resolve(null),
+          fetchStationHistory(baseUrl, authHeaders, stationId, 1, todayStr, todayStr).catch(() => null),
+        ]);
+        if (devData) gridVoltageV = extractGridVoltage(devData?.deviceDataList?.[0]?.dataList);
+        const d = (histData?.stationDataItems || [])[0];
+        if (d) {
+          dailySummary = {
+            production: d.generationValue ?? null,
+            purchase: d.purchaseValue ?? null,
+            charging: d.chargeValue ?? null,
+            discharging: d.dischargeValue ?? null,
+            consumption: d.consumptionValue ?? null,
+          };
         }
-      } catch (e) { gridVoltageV = null; }
+      } catch (e) {}
 
       return jsonResponse({
         ok: true,
@@ -302,6 +348,7 @@ if (action === 'debug_voltages') {
         consumptionPowerW: latestData.consumptionPower ?? null,
         wirePowerW: latestData.wirePower ?? null,
         gridVoltageV,
+        dailySummary,
         lastUpdateTime: latestData.lastUpdateTime ?? null,
       });
     } catch (err) {
