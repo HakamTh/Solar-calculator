@@ -1004,13 +1004,13 @@
 
         <div class="flex flex-wrap items-center gap-2 mb-3">
           <div class="rep-date-box">
-            <span id="repRangeStartDisplay" class="rep-date-display tabular-nums">--/--/----</span>
+            <span id="repRangeStartDisplay" class="rep-date-display tabular-nums">----/--/--</span>
             <svg class="rep-date-cal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             <input id="repRangeStart" type="date" class="rep-date-native" aria-label="تاريخ البداية" />
           </div>
           <span class="text-xs font-bold text-slate-500">إلى</span>
           <div class="rep-date-box">
-            <span id="repRangeEndDisplay" class="rep-date-display tabular-nums">--/--/----</span>
+            <span id="repRangeEndDisplay" class="rep-date-display tabular-nums">----/--/--</span>
             <svg class="rep-date-cal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             <input id="repRangeEnd" type="date" class="rep-date-native" aria-label="تاريخ النهاية" />
           </div>
@@ -2326,9 +2326,9 @@
     const repRangeStartDisplay = document.getElementById('repRangeStartDisplay');
     const repRangeEndDisplay = document.getElementById('repRangeEndDisplay');
     function fmtDateDmy(ymd) {
-      if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return '--/--/----';
+      if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return '----/--/--';
       const [y, m, d] = ymd.split('-');
-      return `${d}/${m}/${y}`;
+      return `${y}/${m}/${d}`;
     }
     function syncCustomRangeDateDisplays() {
       if (repRangeStartDisplay) repRangeStartDisplay.textContent = fmtDateDmy(repRangeStart.value);
@@ -2905,6 +2905,15 @@
     repRangeStart.addEventListener('input', syncCustomRangeDateDisplays);
     repRangeEnd.addEventListener('change', syncCustomRangeDateDisplays);
     repRangeEnd.addEventListener('input', syncCustomRangeDateDisplays);
+    [repRangeStart, repRangeEnd].forEach((inp) => {
+      if (!inp) return;
+      const box = inp.closest('.rep-date-box') || inp;
+      box.addEventListener('click', () => {
+        if (typeof inp.showPicker === 'function') {
+          try { inp.showPicker(); } catch (e) {}
+        }
+      });
+    });
   </script>
 </body>
 </html>
