@@ -149,6 +149,17 @@ async function getDeviceSn(baseUrl, authHeaders, stationId, envSn) {
   return inv?.deviceSn || null;
 }
 
+function addDaysYmd(ymd, days) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
+function itemYmd(it) {
+  if (!it || !it.year || !it.month || !it.day) return '';
+  return `${it.year}-${String(it.month).padStart(2, '0')}-${String(it.day).padStart(2, '0')}`;
+}
+
 async function fetchStationHistory(baseUrl, authHeaders, stationId, granularity, startAt, endAt) {
   const res = await fetch(`${baseUrl}/v1.0/station/history`, {
     method: 'POST',
@@ -156,6 +167,17 @@ async function fetchStationHistory(baseUrl, authHeaders, stationId, granularity,
     body: JSON.stringify({ stationId, granularity, startAt, endAt }),
   });
   return res.json();
+}
+
+async function fetchDailyHistoryRow(baseUrl, authHeaders, stationId, dateStr) {
+  const nextStr = addDaysYmd(dateStr, 1);
+  let hist = await fetchStationHistory(baseUrl, authHeaders, stationId, 2, dateStr, nextStr).catch(() => null);
+  let items = hist?.stationDataItems || [];
+  if (!items.length) {
+    hist = await fetchStationHistory(baseUrl, authHeaders, stationId, 1, dateStr, nextStr).catch(() => null);
+    items = hist?.stationDataItems || [];
+  }
+  return items.find((it) => itemYmd(it) === dateStr) || items[0] || null;
 }
 
 export default {
@@ -205,12 +227,12 @@ export default {
         if (!dateStr || !Number.isFinite(startTs) || !Number.isFinite(endTs)) {
           return jsonResponse({ ok: false, error: 'Missing date or timestamps' }, 400);
         }
-        const [pwrRes, histData] = await Promise.all([
+        const [pwrRes, dayItem] = await Promise.all([
           fetch(`${baseUrl}/v1.0/station/history/power`, {
             method: 'POST', headers: authHeaders,
             body: JSON.stringify({ stationId, startTimestamp: Math.floor(startTs), endTimestamp: Math.floor(endTs) }),
           }).then((r) => r.json()),
-          fetchStationHistory(baseUrl, authHeaders, stationId, 1, dateStr, dateStr).catch(() => null),
+          fetchDailyHistoryRow(baseUrl, authHeaders, stationId, dateStr),
         ]);
         const points = (pwrRes?.stationDataItems || []).map((p) => ({
           t: Number(p.timeStamp),
@@ -219,17 +241,28 @@ export default {
           pur: p.purchasePower ?? 0,
           soc: p.batterySOC ?? null,
         }));
-        const dayItem = (histData?.stationDataItems || [])[0] || null;
         return jsonResponse({ ok: true, stationId, date: dateStr, points, summary: dayItem });
       }
 
       if (action === 'report_period') {
-        const granularity = Number(body.granularity || url.searchParams.get('granularity') || 1);
+        const granularity = Number(body.granularity || url.searchParams.get('granularity') || 2);
         const startAt = String(body.startAt || url.searchParams.get('startAt') || '').trim();
         const endAt = String(body.endAt || url.searchParams.get('endAt') || '').trim();
         if (!startAt || !endAt) return jsonResponse({ ok: false, error: 'Missing startAt or endAt' }, 400);
-        const histData = await fetchStationHistory(baseUrl, authHeaders, stationId, granularity, startAt, endAt);
-        return jsonResponse({ ok: true, stationId, granularity, items: histData?.stationDataItems || [] });
+        const queryEnd = (granularity === 2 && /^\d{4}-\d{2}-\d{2}$/.test(endAt)) ? addDaysYmd(endAt, 1) : endAt;
+        let histData = await fetchStationHistory(baseUrl, authHeaders, stationId, granularity, startAt, queryEnd);
+        let items = histData?.stationDataItems || [];
+        if (!items.length && granularity === 2) {
+          histData = await fetchStationHistory(baseUrl, authHeaders, stationId, 1, startAt, queryEnd);
+          items = histData?.stationDataItems || [];
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(endAt)) {
+          items = items.filter((it) => {
+            const d = itemYmd(it);
+            return !d || (d >= startAt && d <= endAt);
+          });
+        }
+        return jsonResponse({ ok: true, stationId, granularity, items });
       }
 
       if (action === 'read_grid_ampere') {
@@ -315,16 +348,15 @@ export default {
 
       try {
         deviceSn = await getDeviceSn(baseUrl, authHeaders, stationId, env.DEYE_DEVICE_SN);
-        const [devData, histData] = await Promise.all([
+        const [devData, d] = await Promise.all([
           deviceSn
             ? fetch(`${baseUrl}/v1.0/device/latest`, {
                 method: 'POST', headers: authHeaders, body: JSON.stringify({ deviceList: [deviceSn], deviceType: 'INVERTER' }),
               }).then((r) => r.json())
             : Promise.resolve(null),
-          fetchStationHistory(baseUrl, authHeaders, stationId, 1, todayStr, todayStr).catch(() => null),
+          fetchDailyHistoryRow(baseUrl, authHeaders, stationId, todayStr),
         ]);
         if (devData) gridVoltageV = extractGridVoltage(devData?.deviceDataList?.[0]?.dataList);
-        const d = (histData?.stationDataItems || [])[0];
         if (d) {
           dailySummary = {
             production: d.generationValue ?? null,
