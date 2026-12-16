@@ -66,4 +66,4 @@ Site: https://hakamth.github.io/Solar-calculator/
 ---
 
 ## الإصدارات والتحديثات
-راجع ملف [CHANGELOG.md](https://www.google.com/search?q=.%2FCHANGELOG.md) أو قسم **Releases** في المستودع للاطلاع على سجل التغييرات وتحميل الحزم الجاهزة.
+راجع ملف **CHANGELOG.md** أو قسم **Releases** في المستودع للاطلاع على سجل التغييرات وتحميل الحزم الجاهزة.
