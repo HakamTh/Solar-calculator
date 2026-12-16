@@ -730,14 +730,58 @@
     </div>
   </div>
 
-  <!-- Capacity Change Confirmation Modal -->
+  <!-- Generic Confirmation Modal (Capacity / Sliders / Reset) -->
   <div id="capConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="capModalTitle">
     <div class="modal-card">
-      <h3 id="capModalTitle" class="text-base font-extrabold text-slate-900 mb-2">تأكيد تغيير سعة البطارية</h3>
-      <p id="capModalMsg" class="text-sm text-slate-600 mb-4">هل أنت متأكد من تغيير سعة البطارية؟</p>
+      <h3 id="capModalTitle" class="text-base font-extrabold text-slate-900 mb-2">تأكيد التغيير</h3>
+      <p id="capModalMsg" class="text-sm text-slate-600 mb-4">هل أنت متأكد من هذا التغيير؟</p>
       <div class="flex items-center justify-end gap-2">
         <button id="capCancelBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-700 hover:bg-slate-50">إلغاء</button>
         <button id="capConfirmBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white">تأكيد التغيير</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Time Setup / Onboarding Modal -->
+  <div id="setupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="setupModalTitle">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="flex items-center gap-2.5 mb-2">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="setupModalTitle" class="text-base font-extrabold text-slate-900">إعداد البطارية والنظام</h3>
+          <p class="text-xs text-slate-500">أدخل القيم الافتراضية لبدء الاستخدام</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 mt-4">
+        <div>
+          <label for="setupCapInput" class="block text-xs font-bold text-slate-700 mb-1">سعة البطارية (كيلوواط ساعي - kWh):</label>
+          <input id="setupCapInput" type="number" min="0.1" step="0.01" value="14.34"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900 tabular-nums" />
+        </div>
+        <div>
+          <label for="setupMinSocInput" class="block text-xs font-bold text-slate-700 mb-1">الحد الأدنى المسموح للتفريغ (%):</label>
+          <input id="setupMinSocInput" type="number" min="0" max="90" step="5" value="20"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900 tabular-nums" />
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-700">حساب المراقبة التلقائية (Deye / Worker)</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">اختياري</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">اتركه فارغاً للاستخدام اليدوي، أو أدخل رابط الوسيط لتفعيل الجلب التلقائي من الإنفرتر.</p>
+          <input id="setupWorkerUrlInput" type="url" placeholder="https://deye-sync.username.workers.dev" class="deye-input" />
+          <input id="setupPinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="رمز PIN للتحكم بأمبير الشحن (اختياري)" class="deye-input" />
+        </div>
+        <div id="setupErrorMsg" class="hidden text-xs font-bold text-rose-600"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 mt-4">
+        <button id="setupSaveBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition">حفظ وبدء الاستخدام</button>
       </div>
     </div>
   </div>
@@ -1103,6 +1147,43 @@
       } catch (e) {}
     }
 
+    const capModalTitle = document.getElementById('capModalTitle');
+    const setupModal = document.getElementById('setupModal');
+    const setupCapInput = document.getElementById('setupCapInput');
+    const setupMinSocInput = document.getElementById('setupMinSocInput');
+    const setupWorkerUrlInput = document.getElementById('setupWorkerUrlInput');
+    const setupPinInput = document.getElementById('setupPinInput');
+    const setupErrorMsg = document.getElementById('setupErrorMsg');
+    const setupSaveBtn = document.getElementById('setupSaveBtn');
+
+    let lastConfirmedSoc = currentSocInput.value || '20';
+    let lastConfirmedMinDischarge = minDischargeInput.value || '20';
+    let modalOnConfirm = null;
+    let modalOnCancel = null;
+
+    function openConfirmDialog({ title, msg, confirmText = 'تأكيد التغيير', danger = false, onConfirm, onCancel }) {
+      capModalTitle.textContent = title;
+      capModalMsg.textContent = msg;
+      capConfirmBtn.textContent = confirmText;
+      capConfirmBtn.className = danger
+        ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700'
+        : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700';
+      modalOnConfirm = onConfirm || null;
+      modalOnCancel = onCancel || null;
+      capConfirmModal.classList.remove('hidden');
+    }
+
+    function closeConfirmDialog(confirmed) {
+      capConfirmModal.classList.add('hidden');
+      const cb = confirmed ? modalOnConfirm : modalOnCancel;
+      modalOnConfirm = null;
+      modalOnCancel = null;
+      if (typeof cb === 'function') cb();
+    }
+
+    capCancelBtn.addEventListener('click', () => closeConfirmDialog(false));
+    capConfirmBtn.addEventListener('click', () => closeConfirmDialog(true));
+
     capacityInput.addEventListener('change', () => {
       const val = capacityInput.value.trim();
       const num = parseFloat(val);
@@ -1112,34 +1193,51 @@
         return;
       }
       if (val !== lastConfirmedCapacity) {
-        pendingCapacity = val;
-        capModalMsg.textContent = `هل أنت متأكد من تغيير سعة البطارية من ${lastConfirmedCapacity} إلى ${val} كيلوواط ساعي؟`;
-        capConfirmModal.classList.remove('hidden');
+        openConfirmDialog({
+          title: 'تأكيد تغيير سعة البطارية',
+          msg: `هل أنت متأكد من تغيير سعة البطارية من ${lastConfirmedCapacity} إلى ${val} كيلوواط ساعي؟`,
+          onConfirm: () => {
+            lastConfirmedCapacity = val;
+            capacityInput.value = val;
+            calculate();
+          },
+          onCancel: () => {
+            capacityInput.value = lastConfirmedCapacity;
+            calculate();
+          }
+        });
       }
-    });
-
-    capCancelBtn.addEventListener('click', () => {
-      capacityInput.value = lastConfirmedCapacity;
-      pendingCapacity = null;
-      capConfirmModal.classList.add('hidden');
-      calculate();
-    });
-
-    capConfirmBtn.addEventListener('click', () => {
-      if (pendingCapacity !== null) {
-        lastConfirmedCapacity = pendingCapacity;
-        capacityInput.value = lastConfirmedCapacity;
-      }
-      pendingCapacity = null;
-      capConfirmModal.classList.add('hidden');
-      calculate();
     });
 
     flowUnitWBtn.addEventListener('click', () => setFlowPowerUnit('w'));
     flowUnitKwBtn.addEventListener('click', () => setFlowPowerUnit('kw'));
     powerInput.addEventListener('input', calculate);
     durationInput.addEventListener('input', calculate);
+
     currentSocInput.addEventListener('input', calculate);
+    currentSocInput.addEventListener('change', () => {
+      const newVal = currentSocInput.value;
+      const isAutoMode = Boolean((deyeWorkerUrlInput.value || '').trim());
+      if (!isAutoMode) {
+        lastConfirmedSoc = newVal;
+        calculate();
+        return;
+      }
+      if (newVal !== lastConfirmedSoc) {
+        openConfirmDialog({
+          title: 'تأكيد تغيير نسبة البطارية يدوياً',
+          msg: `الربط التلقائي مع الإنفرتر مفعل. هل تريد تغيير نسبة الشحن يدوياً من ${lastConfirmedSoc}% إلى ${newVal}% بدلاً من القيمة المسحوبة من الإنفرتر؟`,
+          onConfirm: () => {
+            lastConfirmedSoc = newVal;
+            calculate();
+          },
+          onCancel: () => {
+            currentSocInput.value = lastConfirmedSoc;
+            calculate();
+          }
+        });
+      }
+    });
 
     unitHoursBtn.addEventListener('click', () => setUnit('hours'));
     unitMinsBtn.addEventListener('click', () => setUnit('minutes'));
@@ -1153,7 +1251,24 @@
     modeChargeBtn.addEventListener('click', () => setCalcMode('charge'));
     modeDischargeBtn.addEventListener('click', () => setCalcMode('discharge'));
 
-    resetBtn.addEventListener('click', () => {
+    function openSetupModal(prefillFromCurrent = true) {
+      setupErrorMsg.classList.add('hidden');
+      setupCapInput.value = prefillFromCurrent ? (capacityInput.value || '14.34') : '14.34';
+      setupMinSocInput.value = prefillFromCurrent ? (minDischargeInput.value || '20') : '20';
+      setupWorkerUrlInput.value = prefillFromCurrent ? (deyeWorkerUrlInput.value || '') : '';
+      setupPinInput.value = prefillFromCurrent ? (deyePinInput.value || '') : '';
+      setupModal.classList.remove('hidden');
+    }
+
+    function performFullReset() {
+      try {
+        localStorage.removeItem('solar_calc_state');
+        localStorage.removeItem('sbc_setup_done');
+        localStorage.removeItem('deye_worker_url');
+        localStorage.removeItem('deye_admin_pin');
+        localStorage.removeItem('deye_last_data');
+        localStorage.removeItem('deye_zero_export');
+      } catch (e) {}
       capacityInput.value = '14.34';
       lastConfirmedCapacity = '14.34';
       powerUnit = 'kw';
@@ -1168,9 +1283,31 @@
       durationInput.step = '0.1';
       durationInput.value = '1';
       currentSocInput.value = '20';
+      lastConfirmedSoc = '20';
+      minDischargeInput.value = '20';
+      lastConfirmedMinDischarge = '20';
       unitHoursBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-white text-emerald-700 shadow-sm transition';
       unitMinsBtn.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition';
+      deyeWorkerUrlInput.value = '';
+      deyePinInput.value = '';
+      lastDeyeData = null;
+      gridVoltageBadge.textContent = '-- V';
+      gridAmpereInput.value = '';
+      lockGridEdit('اضغط «قراءة» أولاً لجلب القيمة الحالية من الإنفرتر قبل التعديل.', 'muted');
+      setCalcMode('charge');
       calculate();
+      renderPowerFlow(null);
+      openSetupModal(false);
+    }
+
+    resetBtn.addEventListener('click', () => {
+      openConfirmDialog({
+        title: 'تأكيد إعادة الضبط الكاملة',
+        msg: 'هل أنت متأكد من إعادة ضبط كل شيء؟ سيتم مسح سعة البطارية، والحد الأدنى للتفريغ، ورابط الحساب (Worker)، ورمز PIN، ثم إعادة فتح شاشة الإعداد الأولية.',
+        confirmText: 'نعم، إعادة ضبط الكل',
+        danger: true,
+        onConfirm: performFullReset
+      });
     });
 
     document.querySelectorAll('.power-preset').forEach((btn) => {
@@ -1206,8 +1343,14 @@
         }
         if (saved.powerUnit === 'w') setPowerUnit('w', false);
         if (saved.power) powerInput.value = saved.power;
-        if (saved.currentSoc !== undefined) currentSocInput.value = saved.currentSoc;
-        if (saved.minDischargeSoc !== undefined) minDischargeInput.value = saved.minDischargeSoc;
+        if (saved.currentSoc !== undefined) {
+          currentSocInput.value = saved.currentSoc;
+          lastConfirmedSoc = String(saved.currentSoc);
+        }
+        if (saved.minDischargeSoc !== undefined) {
+          minDischargeInput.value = saved.minDischargeSoc;
+          lastConfirmedMinDischarge = String(saved.minDischargeSoc);
+        }
         if (saved.calcMode === 'discharge') {
           setCalcMode('discharge');
         }
@@ -1478,6 +1621,23 @@
     tabCalcBtn.addEventListener('click', () => setActiveTab('calc'));
     tabFlowBtn.addEventListener('click', () => setActiveTab('flow'));
     minDischargeInput.addEventListener('input', calculate);
+    minDischargeInput.addEventListener('change', () => {
+      const newVal = minDischargeInput.value;
+      if (newVal !== lastConfirmedMinDischarge) {
+        openConfirmDialog({
+          title: 'تأكيد تغيير الحد الأدنى للتفريغ',
+          msg: `هل أنت متأكد من تغيير الحد الأدنى المسموح للتفريغ من ${lastConfirmedMinDischarge}% إلى ${newVal}%؟`,
+          onConfirm: () => {
+            lastConfirmedMinDischarge = newVal;
+            calculate();
+          },
+          onCancel: () => {
+            minDischargeInput.value = lastConfirmedMinDischarge;
+            calculate();
+          }
+        });
+      }
+    });
     document.getElementById('zeroExportToggle').addEventListener('change', () => renderPowerFlow(lastDeyeData));
 
     async function fetchDeyeData(isAuto = false) {
@@ -1506,6 +1666,7 @@
         lastDeyeData = data;
         const soc = Math.max(0, Math.min(100, Math.round(Number(data.batterySOC))));
         currentSocInput.value = soc;
+        lastConfirmedSoc = String(soc);
 
         let powerNote = '';
         const chargeW = data.chargePowerW !== null && data.chargePowerW !== undefined ? Math.abs(Number(data.chargePowerW)) : 0;
@@ -1688,10 +1849,74 @@
     saveGridAmpBtn.addEventListener('click', saveGridChargeAmpere);
     deyeFetchBtn.addEventListener('click', () => fetchDeyeData(false));
 
+    setupSaveBtn.addEventListener('click', () => {
+      const capNum = parseFloat(setupCapInput.value);
+      const minSocNum = parseFloat(setupMinSocInput.value);
+      if (!Number.isFinite(capNum) || capNum <= 0) {
+        setupErrorMsg.textContent = 'أدخل سعة بطارية صحيحة أكبر من 0.';
+        setupErrorMsg.classList.remove('hidden');
+        return;
+      }
+      if (!Number.isFinite(minSocNum) || minSocNum < 0 || minSocNum > 90) {
+        setupErrorMsg.textContent = 'الحد الأدنى للتفريغ يجب أن يكون بين 0 و 90%.';
+        setupErrorMsg.classList.remove('hidden');
+        return;
+      }
+      const capStr = String(Math.round(capNum * 100) / 100);
+      const minSocStr = String(Math.round(minSocNum));
+      capacityInput.value = capStr;
+      lastConfirmedCapacity = capStr;
+      minDischargeInput.value = minSocStr;
+      lastConfirmedMinDischarge = minSocStr;
+
+      const wUrl = normalizeWorkerUrl(setupWorkerUrlInput.value);
+      const wPin = (setupPinInput.value || '').trim();
+      deyeWorkerUrlInput.value = wUrl;
+      deyePinInput.value = wPin;
+      try {
+        localStorage.setItem('sbc_setup_done', '1');
+        if (wUrl) localStorage.setItem('deye_worker_url', wUrl);
+        else localStorage.removeItem('deye_worker_url');
+        if (wPin) localStorage.setItem('deye_admin_pin', wPin);
+        else localStorage.removeItem('deye_admin_pin');
+      } catch (e) {}
+
+      setupErrorMsg.classList.add('hidden');
+      setupModal.classList.add('hidden');
+      calculate();
+      if (wUrl && navigator.onLine !== false) {
+        fetchDeyeData(true);
+      } else {
+        lastDeyeData = null;
+        renderPowerFlow(null);
+      }
+    });
+
     calculate();
     renderPowerFlow(lastDeyeData);
-    if (deyeWorkerUrlInput.value.trim() && navigator.onLine !== false) {
+    let setupDone = false;
+    try { setupDone = localStorage.getItem('sbc_setup_done') === '1'; } catch (e) {}
+    if (!setupDone) {
+      openSetupModal(true);
+    } else if (deyeWorkerUrlInput.value.trim() && navigator.onLine !== false) {
       fetchDeyeData(true);
+    }
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      let swRefreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swRefreshing) return;
+        swRefreshing = true;
+        window.location.reload();
+      });
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          reg.update().catch(() => {});
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') reg.update().catch(() => {});
+          });
+        }).catch(() => {});
+      });
     }
   </script>
 </body>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'solar-battery-calc-v12.2';
+const CACHE_NAME = 'solar-battery-calc-v19';
 const ASSETS = [
   './',
   './index.html',
@@ -41,9 +41,9 @@ self.addEventListener('fetch', (event) => {
             settled = true;
             caches.match(event.request).then((c) => resolve(c || caches.match('./index.html')));
           }
-        }, 1500);
+        }, 3000);
 
-        fetch(event.request, { cache: 'no-cache' })
+        fetch(event.request, { cache: 'reload' })
           .then((response) => {
             if (response && response.status === 200) {
               const copy = response.clone();
