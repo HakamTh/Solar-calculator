@@ -247,8 +247,13 @@ export default {
       if (action === 'report_period') {
         const granularity = Number(body.granularity || url.searchParams.get('granularity') || 2);
         const startAt = String(body.startAt || url.searchParams.get('startAt') || '').trim();
-        const endAt = String(body.endAt || url.searchParams.get('endAt') || '').trim();
+        let endAt = String(body.endAt || url.searchParams.get('endAt') || '').trim();
         if (!startAt || !endAt) return jsonResponse({ ok: false, error: 'Missing startAt or endAt' }, 400);
+        const todayYmd = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+        if (granularity === 2 && /^\d{4}-\d{2}-\d{2}$/.test(endAt) && endAt > todayYmd) {
+          endAt = todayYmd;
+        }
+        if (startAt > endAt) return jsonResponse({ ok: true, stationId, granularity, items: [] });
         const queryEnd = (granularity === 2 && /^\d{4}-\d{2}-\d{2}$/.test(endAt)) ? addDaysYmd(endAt, 1) : endAt;
         let histData = await fetchStationHistory(baseUrl, authHeaders, stationId, granularity, startAt, queryEnd);
         let items = histData?.stationDataItems || [];
