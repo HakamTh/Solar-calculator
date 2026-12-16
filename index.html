@@ -412,6 +412,7 @@
     <div class="main-tabs" role="tablist" aria-label="أقسام التطبيق">
       <button id="tabCalcBtn" type="button" class="main-tab-btn active">🧮 الحاسبة</button>
       <button id="tabFlowBtn" type="button" class="main-tab-btn">⚡ مخطط الطاقة</button>
+      <button id="tabReportsBtn" type="button" class="main-tab-btn">📊 التقارير</button>
     </div>
 
     <div id="tabCalcView" class="desktop-calc-grid">
@@ -726,6 +727,241 @@
           </div>
         </div>
         <div id="gridCtrlStatus" class="text-xs font-semibold text-slate-500 mt-2.5">اضغط «قراءة» أولاً لجلب القيمة الحالية من الإنفرتر قبل التعديل.</div>
+      </section>
+
+      <!-- Daily Summary Cards (in Power Flow tab) -->
+      <section class="flow-card">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-800">ملخص اليوم</h2>
+          <span class="text-[11px] font-semibold text-slate-500">كيلوواط ساعي (kWh)</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2">
+            <div>
+              <div id="dailyProdVal" class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums">--</div>
+              <div class="text-[11px] font-semibold text-slate-500 mt-0.5">الإنتاج اليومي</div>
+            </div>
+            <svg class="w-7 h-7 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l3-10h12l3 10H3zm4-10l-1 10m6-10v10m5-10l1 10M4 12h16" />
+            </svg>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2">
+            <div>
+              <div id="dailyPurVal" class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums">--</div>
+              <div class="text-[11px] font-semibold text-slate-500 mt-0.5">السحب من الشبكة</div>
+            </div>
+            <svg class="w-7 h-7 text-purple-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M7 7h10l-2 5H9L7 7zm-2 12h14M9 12l-2 7m8-7l2 7" />
+            </svg>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2">
+            <div>
+              <div id="dailyChargeVal" class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums">--</div>
+              <div class="text-[11px] font-semibold text-slate-500 mt-0.5">شحن البطارية</div>
+            </div>
+            <svg class="w-7 h-7 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="7" width="16" height="11" rx="2" />
+              <path stroke-linecap="round" d="M19 11h2v3h-2M8 12h3m-1.5-1.5v3M13 12h3" />
+            </svg>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2">
+            <div>
+              <div id="dailyDischargeVal" class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums">--</div>
+              <div class="text-[11px] font-semibold text-slate-500 mt-0.5">تفريغ البطارية</div>
+            </div>
+            <svg class="w-7 h-7 text-orange-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <rect x="4" y="6" width="11" height="13" rx="2" />
+              <path stroke-linecap="round" d="M7.5 6V4h4v2M9.5 10l-1.5 3h3l-1.5 3M15 12h4v5" />
+            </svg>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2 col-span-2 sm:col-span-2">
+            <div>
+              <div id="dailyConsVal" class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums">--</div>
+              <div class="text-[11px] font-semibold text-slate-500 mt-0.5">الاستهلاك العام اليومي</div>
+            </div>
+            <svg class="w-7 h-7 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9.5z" />
+            </svg>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Reports View (Tab 3) -->
+    <div id="tabReportsView" class="hidden space-y-4">
+      <section class="flow-card">
+        <!-- Period Tabs: Day / Month / Year -->
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 flex-1">
+            <button id="repModeDayBtn" type="button" class="flex-1 py-1.5 text-xs font-extrabold rounded-lg bg-white text-emerald-700 shadow-sm transition">يوم</button>
+            <button id="repModeMonthBtn" type="button" class="flex-1 py-1.5 text-xs font-extrabold rounded-lg text-slate-600 transition">شهر</button>
+            <button id="repModeYearBtn" type="button" class="flex-1 py-1.5 text-xs font-extrabold rounded-lg text-slate-600 transition">سنة</button>
+          </div>
+          <button id="repRefreshBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shrink-0">تحديث</button>
+        </div>
+
+        <!-- Date Navigator + Filter + Zoom -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-1.5">
+            <button id="repPrevBtn" type="button" aria-label="السابق" class="w-8 h-8 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50">‹</button>
+            <span id="repPeriodLabel" class="text-sm font-extrabold text-slate-800 tabular-nums px-2">--</span>
+            <button id="repNextBtn" type="button" aria-label="التالي" class="w-8 h-8 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40">›</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div id="repZoomGroup" class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+              <button id="repZoomOutBtn" type="button" title="تصغير" class="px-2 py-1 text-xs font-extrabold text-slate-600 hover:text-slate-900">−</button>
+              <button id="repZoomResetBtn" type="button" title="إعادة الضبط" class="px-2 py-1 text-[11px] font-extrabold text-emerald-700 tabular-nums">1x</button>
+              <button id="repZoomInBtn" type="button" title="تكبير" class="px-2 py-1 text-xs font-extrabold text-slate-600 hover:text-slate-900">+</button>
+            </div>
+            <button id="repFilterBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18l-7 8v6l-4 2v-8L3 4z"/></svg>
+              <span>فلتر</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Filter Checkboxes -->
+        <div id="repFilterPanel" class="hidden mb-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5 flex flex-wrap gap-3 text-xs font-bold">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-700">
+            <input type="checkbox" class="rep-series-chk accent-red-500" data-series="con" checked />
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>
+            <span>الاستهلاك العام</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-700">
+            <input type="checkbox" class="rep-series-chk accent-yellow-500" data-series="pur" checked />
+            <span class="w-2.5 h-2.5 rounded-full bg-yellow-500 inline-block"></span>
+            <span>من الشبكة</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-700">
+            <input type="checkbox" class="rep-series-chk accent-emerald-500" data-series="soc" checked />
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+            <span>نسبة البطارية (%)</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-700">
+            <input type="checkbox" class="rep-series-chk accent-blue-700" data-series="sun" checked />
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-700 inline-block"></span>
+            <span>الطاقة الشمسية</span>
+          </label>
+        </div>
+
+        <!-- Legend Values -->
+        <div id="repLegendRow" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-xs">
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0"></span><span class="text-slate-600 font-semibold">الاستهلاك:</span><strong id="repLegCon" class="text-slate-900 tabular-nums">--</strong></div>
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-yellow-500 shrink-0"></span><span class="text-slate-600 font-semibold">من الشبكة:</span><strong id="repLegPur" class="text-slate-900 tabular-nums">--</strong></div>
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span><span class="text-slate-600 font-semibold">البطارية:</span><strong id="repLegSoc" class="text-slate-900 tabular-nums">--</strong></div>
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-700 shrink-0"></span><span class="text-slate-600 font-semibold">الشمس:</span><strong id="repLegSun" class="text-slate-900 tabular-nums">--</strong></div>
+        </div>
+
+        <!-- Scrollable / Zoomable Chart -->
+        <div id="repChartStatus" class="text-xs font-semibold text-slate-500 mb-2 hidden"></div>
+        <div id="repChartWrap" class="w-full overflow-x-auto rounded-xl border border-slate-200 bg-slate-50/50 relative select-none" style="touch-action: pan-x pan-y;">
+          <div id="repChartInner" style="width:100%; min-width:100%; height:240px;">
+            <svg id="repChartSvg" class="w-full h-full block"></svg>
+          </div>
+        </div>
+        <div id="repTooltip" class="mt-2 text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 hidden tabular-nums"></div>
+      </section>
+
+      <!-- Production & Consumption Breakdown Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <section class="flow-card">
+          <div class="flex items-center justify-between mb-2">
+            <h3 id="repProdTitle" class="text-sm font-extrabold text-slate-800">الإنتاج اليومي</h3>
+            <span id="repProdTotal" class="text-base font-extrabold text-slate-900 tabular-nums">-- kWh</span>
+          </div>
+          <div class="flex items-center justify-between text-xs font-bold text-slate-600 mb-1 tabular-nums">
+            <span id="repToLoadPct">--%</span>
+            <span id="repToBatPct">--%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden flex mb-3">
+            <div id="repToLoadBar" class="h-full bg-blue-600 transition-all" style="width:0%"></div>
+            <div id="repToBatBar" class="h-full bg-sky-300 transition-all" style="width:0%"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <div class="flex items-center gap-1.5 font-extrabold text-slate-900 tabular-nums"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span><span id="repToLoadVal">-- kWh</span></div>
+              <div class="text-slate-500 mt-0.5">إلى الأحمال</div>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5 font-extrabold text-slate-900 tabular-nums"><span class="w-2.5 h-2.5 rounded-full bg-sky-300 inline-block"></span><span id="repToBatVal">-- kWh</span></div>
+              <div class="text-slate-500 mt-0.5">إلى البطارية</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="flow-card">
+          <div class="flex items-center justify-between mb-2">
+            <h3 id="repConsTitle" class="text-sm font-extrabold text-slate-800">الاستهلاك اليومي</h3>
+            <span id="repConsTotal" class="text-base font-extrabold text-slate-900 tabular-nums">-- kWh</span>
+          </div>
+          <div class="flex items-center justify-between text-xs font-bold text-slate-600 mb-1 tabular-nums">
+            <span id="repFromSolarPct">--%</span>
+            <span id="repFromGridPct">--%</span>
+            <span id="repFromBatPct">--%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden flex mb-3">
+            <div id="repFromSolarBar" class="h-full bg-red-500 transition-all" style="width:0%"></div>
+            <div id="repFromGridBar" class="h-full bg-amber-400 transition-all" style="width:0%"></div>
+            <div id="repFromBatBar" class="h-full bg-emerald-400 transition-all" style="width:0%"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div>
+              <div class="flex items-center gap-1 font-extrabold text-slate-900 tabular-nums"><span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span><span id="repFromSolarVal">--</span></div>
+              <div class="text-slate-500 mt-0.5">من الشمس</div>
+            </div>
+            <div>
+              <div class="flex items-center gap-1 font-extrabold text-slate-900 tabular-nums"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span><span id="repFromGridVal">--</span></div>
+              <div class="text-slate-500 mt-0.5">من الشبكة</div>
+            </div>
+            <div>
+              <div class="flex items-center gap-1 font-extrabold text-slate-900 tabular-nums"><span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span><span id="repFromBatVal">--</span></div>
+              <div class="text-slate-500 mt-0.5">من البطارية</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Flexible Date Range Statistics -->
+      <section class="flow-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-800">إحصائيات فترة مخصصة</h3>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="rep-range-preset px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50" data-days="3">3 أيام</button>
+            <button type="button" class="rep-range-preset px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50" data-days="7">أسبوع</button>
+            <button type="button" class="rep-range-preset px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50" data-days="30">شهر</button>
+            <button type="button" class="rep-range-preset px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50" data-days="60">شهران</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <input id="repRangeStart" type="date" class="flex-1 min-w-[125px] rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-bold text-slate-900 tabular-nums" />
+          <span class="text-xs font-bold text-slate-500">إلى</span>
+          <input id="repRangeEnd" type="date" class="flex-1 min-w-[125px] rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-bold text-slate-900 tabular-nums" />
+          <button id="repRangeFetchBtn" type="button" class="deye-btn py-1.5 px-4 rounded-xl text-xs">عرض</button>
+        </div>
+        <div id="repRangeStatus" class="text-xs font-semibold text-slate-500 mb-2 hidden"></div>
+        <div class="divide-y divide-slate-200/70 text-sm">
+          <div class="py-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-slate-700 font-bold">
+              <svg class="w-5 h-5 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l3-10h12l3 10H3zm4-10l-1 10m6-10v10m5-10l1 10M4 12h16"/></svg>
+              <span>الإنتاج الشمسي</span>
+            </div>
+            <strong id="repRangeProdVal" class="text-slate-900 font-extrabold tabular-nums">-- kWh</strong>
+          </div>
+          <div class="py-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-slate-700 font-bold">
+              <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9.5z"/></svg>
+              <span>الطاقة المستهلكة</span>
+            </div>
+            <strong id="repRangeConsVal" class="text-slate-900 font-extrabold tabular-nums">-- kWh</strong>
+          </div>
+          <div class="py-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-slate-700 font-bold">
+              <svg class="w-5 h-5 text-purple-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M7 7h10l-2 5H9L7 7zm-2 12h14M9 12l-2 7m8-7l2 7"/></svg>
+              <span>الطاقة المسحوبة من الشبكة</span>
+            </div>
+            <strong id="repRangePurVal" class="text-slate-900 font-extrabold tabular-nums">-- kWh</strong>
+          </div>
+        </div>
       </section>
     </div>
   </div>
@@ -1478,8 +1714,10 @@
       if (!data) {
         const curSoc = parseFloat(currentSocInput.value) || 0;
         flowBatSoc.textContent = `${curSoc}%`;
+        renderDailySummaryCards(null);
         return;
       }
+      renderDailySummaryCards(data.dailySummary || null);
 
       const hasFullFlow = data.generationPowerW !== undefined || data.consumptionPowerW !== undefined;
       const solarW = Math.max(0, Math.round(Number(data.generationPowerW || 0)));
@@ -1603,23 +1841,41 @@
       }
     }
 
+    const tabReportsBtn = document.getElementById('tabReportsBtn');
+    const tabReportsView = document.getElementById('tabReportsView');
+    const dailyProdVal = document.getElementById('dailyProdVal');
+    const dailyPurVal = document.getElementById('dailyPurVal');
+    const dailyChargeVal = document.getElementById('dailyChargeVal');
+    const dailyDischargeVal = document.getElementById('dailyDischargeVal');
+    const dailyConsVal = document.getElementById('dailyConsVal');
+
+    function renderDailySummaryCards(ds) {
+      const fmtKwh = (v) => (v !== null && v !== undefined && Number.isFinite(Number(v)))
+        ? `${Number(Number(v).toFixed(2))} kWh` : '--';
+      dailyProdVal.textContent = fmtKwh(ds?.production);
+      dailyPurVal.textContent = fmtKwh(ds?.purchase);
+      dailyChargeVal.textContent = fmtKwh(ds?.charging);
+      dailyDischargeVal.textContent = fmtKwh(ds?.discharging);
+      dailyConsVal.textContent = fmtKwh(ds?.consumption);
+    }
+
     function setActiveTab(tab) {
+      tabCalcBtn.className = tab === 'calc' ? 'main-tab-btn active' : 'main-tab-btn';
+      tabFlowBtn.className = tab === 'flow' ? 'main-tab-btn active' : 'main-tab-btn';
+      tabReportsBtn.className = tab === 'reports' ? 'main-tab-btn active' : 'main-tab-btn';
+      tabCalcView.classList.toggle('hidden', tab !== 'calc');
+      tabFlowView.classList.toggle('hidden', tab !== 'flow');
+      tabReportsView.classList.toggle('hidden', tab !== 'reports');
       if (tab === 'flow') {
-        tabFlowBtn.className = 'main-tab-btn active';
-        tabCalcBtn.className = 'main-tab-btn';
-        tabCalcView.classList.add('hidden');
-        tabFlowView.classList.remove('hidden');
         renderPowerFlow(lastDeyeData);
-      } else {
-        tabCalcBtn.className = 'main-tab-btn active';
-        tabFlowBtn.className = 'main-tab-btn';
-        tabFlowView.classList.add('hidden');
-        tabCalcView.classList.remove('hidden');
+      } else if (tab === 'reports') {
+        if (typeof initReportsOnTabOpen === 'function') initReportsOnTabOpen();
       }
     }
 
     tabCalcBtn.addEventListener('click', () => setActiveTab('calc'));
     tabFlowBtn.addEventListener('click', () => setActiveTab('flow'));
+    tabReportsBtn.addEventListener('click', () => setActiveTab('reports'));
     minDischargeInput.addEventListener('input', calculate);
     minDischargeInput.addEventListener('change', () => {
       const newVal = minDischargeInput.value;
@@ -1657,7 +1913,8 @@
       deyeFetchBtn.disabled = true;
       showDeyeStatus('جاري تحديث البيانات من Deye Cloud...');
       try {
-        const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}today=${encodeURIComponent(new Date().toLocaleDateString('en-CA'))}`, { mode: 'cors', cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (!data || data.batterySOC === undefined || data.batterySOC === null) {
@@ -1918,6 +2175,504 @@
         }).catch(() => {});
       });
     }
+
+    // === Reports Module (v13) ===
+    const repModeDayBtn = document.getElementById('repModeDayBtn');
+    const repModeMonthBtn = document.getElementById('repModeMonthBtn');
+    const repModeYearBtn = document.getElementById('repModeYearBtn');
+    const repRefreshBtn = document.getElementById('repRefreshBtn');
+    const repPrevBtn = document.getElementById('repPrevBtn');
+    const repNextBtn = document.getElementById('repNextBtn');
+    const repPeriodLabel = document.getElementById('repPeriodLabel');
+    const repZoomGroup = document.getElementById('repZoomGroup');
+    const repZoomOutBtn = document.getElementById('repZoomOutBtn');
+    const repZoomResetBtn = document.getElementById('repZoomResetBtn');
+    const repZoomInBtn = document.getElementById('repZoomInBtn');
+    const repFilterBtn = document.getElementById('repFilterBtn');
+    const repFilterPanel = document.getElementById('repFilterPanel');
+    const repChartStatus = document.getElementById('repChartStatus');
+    const repChartWrap = document.getElementById('repChartWrap');
+    const repChartInner = document.getElementById('repChartInner');
+    const repChartSvg = document.getElementById('repChartSvg');
+    const repTooltip = document.getElementById('repTooltip');
+    const repLegCon = document.getElementById('repLegCon');
+    const repLegPur = document.getElementById('repLegPur');
+    const repLegSoc = document.getElementById('repLegSoc');
+    const repLegSun = document.getElementById('repLegSun');
+    const repProdTitle = document.getElementById('repProdTitle');
+    const repProdTotal = document.getElementById('repProdTotal');
+    const repToLoadPct = document.getElementById('repToLoadPct');
+    const repToBatPct = document.getElementById('repToBatPct');
+    const repToLoadBar = document.getElementById('repToLoadBar');
+    const repToBatBar = document.getElementById('repToBatBar');
+    const repToLoadVal = document.getElementById('repToLoadVal');
+    const repToBatVal = document.getElementById('repToBatVal');
+    const repConsTitle = document.getElementById('repConsTitle');
+    const repConsTotal = document.getElementById('repConsTotal');
+    const repFromSolarPct = document.getElementById('repFromSolarPct');
+    const repFromGridPct = document.getElementById('repFromGridPct');
+    const repFromBatPct = document.getElementById('repFromBatPct');
+    const repFromSolarBar = document.getElementById('repFromSolarBar');
+    const repFromGridBar = document.getElementById('repFromGridBar');
+    const repFromBatBar = document.getElementById('repFromBatBar');
+    const repFromSolarVal = document.getElementById('repFromSolarVal');
+    const repFromGridVal = document.getElementById('repFromGridVal');
+    const repFromBatVal = document.getElementById('repFromBatVal');
+    const repRangeStart = document.getElementById('repRangeStart');
+    const repRangeEnd = document.getElementById('repRangeEnd');
+    const repRangeFetchBtn = document.getElementById('repRangeFetchBtn');
+    const repRangeStatus = document.getElementById('repRangeStatus');
+    const repRangeProdVal = document.getElementById('repRangeProdVal');
+    const repRangeConsVal = document.getElementById('repRangeConsVal');
+    const repRangePurVal = document.getElementById('repRangePurVal');
+
+    let repMode = 'day';
+    let repCursor = new Date();
+    let repZoom = 1;
+    let repLoadedOnce = false;
+    let repLastDayData = null;
+    let repLastPeriodItems = [];
+    const repSeriesVisible = { con: true, pur: true, soc: true, sun: true };
+
+    function fmtDateYmd(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function fmtPowerShort(w) {
+      const n = Number(w || 0);
+      if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(2)} kW`;
+      return `${Math.round(n)} W`;
+    }
+
+    function setRepStatus(msg, isErr = false) {
+      if (!msg) { repChartStatus.classList.add('hidden'); return; }
+      repChartStatus.textContent = msg;
+      repChartStatus.className = isErr ? 'text-xs font-bold text-rose-700 mb-2' : 'text-xs font-semibold text-slate-500 mb-2';
+      repChartStatus.classList.remove('hidden');
+    }
+
+    function updateRepPeriodUI() {
+      const now = new Date();
+      const todayStr = fmtDateYmd(now);
+      if (repMode === 'day') {
+        const curStr = fmtDateYmd(repCursor);
+        repPeriodLabel.textContent = curStr.replace(/-/g, '/');
+        repNextBtn.disabled = curStr >= todayStr;
+        repZoomGroup.classList.remove('hidden');
+        repProdTitle.textContent = 'الإنتاج اليومي';
+        repConsTitle.textContent = 'الاستهلاك اليومي';
+      } else if (repMode === 'month') {
+        const ym = `${repCursor.getFullYear()}-${String(repCursor.getMonth() + 1).padStart(2, '0')}`;
+        const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        repPeriodLabel.textContent = ym.replace('-', '/');
+        repNextBtn.disabled = ym >= curYm;
+        repZoomGroup.classList.add('hidden');
+        repProdTitle.textContent = 'الإنتاج الشهري';
+        repConsTitle.textContent = 'الاستهلاك الشهري';
+      } else {
+        const y = repCursor.getFullYear();
+        repPeriodLabel.textContent = String(y);
+        repNextBtn.disabled = y >= now.getFullYear();
+        repZoomGroup.classList.add('hidden');
+        repProdTitle.textContent = 'الإنتاج السنوي';
+        repConsTitle.textContent = 'الاستهلاك السنوي';
+      }
+      repModeDayBtn.className = repMode === 'day' ? 'flex-1 py-1.5 text-xs font-extrabold rounded-lg bg-white text-emerald-700 shadow-sm transition' : 'flex-1 py-1.5 text-xs font-extrabold rounded-lg text-slate-600 transition';
+      repModeMonthBtn.className = repMode === 'month' ? 'flex-1 py-1.5 text-xs font-extrabold rounded-lg bg-white text-emerald-700 shadow-sm transition' : 'flex-1 py-1.5 text-xs font-extrabold rounded-lg text-slate-600 transition';
+      repModeYearBtn.className = repMode === 'year' ? 'flex-1 py-1.5 text-xs font-extrabold rounded-lg bg-white text-emerald-700 shadow-sm transition' : 'flex-1 py-1.5 text-xs font-extrabold rounded-lg text-slate-600 transition';
+    }
+
+    function renderBreakdownCards(totals) {
+      const gen = Math.max(0, Number(totals?.generationValue || 0));
+      const con = Math.max(0, Number(totals?.consumptionValue || 0));
+      const pur = Math.max(0, Number(totals?.purchaseValue || 0));
+      const chg = Math.max(0, Number(totals?.chargeValue || 0));
+      const dis = Math.max(0, Number(totals?.dischargeValue || 0));
+
+      const toBat = Math.min(gen, chg);
+      const toLoad = Math.max(0, gen - toBat);
+      const toLoadP = gen > 0 ? (toLoad / gen) * 100 : 0;
+      const toBatP = gen > 0 ? 100 - toLoadP : 0;
+
+      repProdTotal.textContent = `${gen.toFixed(2)} kWh`;
+      repToLoadPct.textContent = `${toLoadP.toFixed(1)}%`;
+      repToBatPct.textContent = `${toBatP.toFixed(1)}%`;
+      repToLoadBar.style.width = `${toLoadP}%`;
+      repToBatBar.style.width = `${toBatP}%`;
+      repToLoadVal.textContent = `${toLoad.toFixed(2)} kWh`;
+      repToBatVal.textContent = `${toBat.toFixed(2)} kWh`;
+
+      const fromGrid = Math.min(con, pur);
+      const fromBat = Math.min(Math.max(0, con - fromGrid), dis);
+      const fromSolar = Math.max(0, con - fromGrid - fromBat);
+      const fSolarP = con > 0 ? (fromSolar / con) * 100 : 0;
+      const fGridP = con > 0 ? (fromGrid / con) * 100 : 0;
+      const fBatP = con > 0 ? Math.max(0, 100 - fSolarP - fGridP) : 0;
+
+      repConsTotal.textContent = `${con.toFixed(2)} kWh`;
+      repFromSolarPct.textContent = `${fSolarP.toFixed(1)}%`;
+      repFromGridPct.textContent = `${fGridP.toFixed(1)}%`;
+      repFromBatPct.textContent = `${fBatP.toFixed(1)}%`;
+      repFromSolarBar.style.width = `${fSolarP}%`;
+      repFromGridBar.style.width = `${fGridP}%`;
+      repFromBatBar.style.width = `${fBatP}%`;
+      repFromSolarVal.textContent = `${fromSolar.toFixed(2)} kWh`;
+      repFromGridVal.textContent = `${fromGrid.toFixed(2)} kWh`;
+      repFromBatVal.textContent = `${fromBat.toFixed(2)} kWh`;
+    }
+
+    function renderDayChart(points) {
+      repChartInner.style.width = `${repZoom * 100}%`;
+      repZoomResetBtn.textContent = `${repZoom}x`;
+      const W = Math.max(340, repChartWrap.clientWidth * repZoom);
+      const H = 240;
+      const padL = 36, padR = 34, padT = 18, padB = 26;
+      const cw = W - padL - padR;
+      const ch = H - padT - padB;
+
+      const dayStart = new Date(repCursor.getFullYear(), repCursor.getMonth(), repCursor.getDate(), 0, 0, 0).getTime() / 1000;
+
+      let maxW = 1000;
+      for (const p of points) {
+        if (repSeriesVisible.con) maxW = Math.max(maxW, Number(p.con || 0));
+        if (repSeriesVisible.pur) maxW = Math.max(maxW, Number(p.pur || 0));
+        if (repSeriesVisible.sun) maxW = Math.max(maxW, Number(p.gen || 0));
+      }
+      maxW = Math.ceil((maxW * 1.1) / 500) * 500;
+      const maxKw = maxW / 1000;
+
+      const lastPt = points[points.length - 1];
+      repLegCon.textContent = lastPt ? fmtPowerShort(lastPt.con) : '--';
+      repLegPur.textContent = lastPt ? fmtPowerShort(lastPt.pur) : '--';
+      repLegSoc.textContent = (lastPt && lastPt.soc !== null) ? `${Math.round(lastPt.soc)}%` : '--';
+      repLegSun.textContent = lastPt ? fmtPowerShort(lastPt.gen) : '--';
+
+      const xForT = (t) => padL + Math.max(0, Math.min(1, (t - dayStart) / 86400)) * cw;
+      const yForW = (w) => padT + ch - Math.max(0, Math.min(1, Number(w || 0) / maxW)) * ch;
+      const yForSoc = (s) => padT + ch - Math.max(0, Math.min(1, Number(s || 0) / 100)) * ch;
+
+      let svg = `<g stroke="#cbd5e1" stroke-width="0.7" stroke-dasharray="3,3">`;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (ch * i) / 4;
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" />`;
+      }
+      for (let h = 0; h <= 24; h += 6) {
+        const x = padL + (cw * h) / 24;
+        svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + ch}" />`;
+      }
+      svg += `</g>`;
+
+      svg += `<g fill="#64748b" font-size="10" font-weight="700">`;
+      svg += `<text x="${padL - 4}" y="${padT + 4}" text-anchor="end">${maxKw.toFixed(1)}</text>`;
+      svg += `<text x="${padL - 4}" y="${padT + ch}" text-anchor="end">0</text>`;
+      svg += `<text x="${padL}" y="${padT - 5}" text-anchor="start">kW</text>`;
+      svg += `<text x="${W - padR + 4}" y="${padT + 4}" text-anchor="start">100%</text>`;
+      svg += `<text x="${W - padR + 4}" y="${padT + ch}" text-anchor="start">0%</text>`;
+      [0, 6, 12, 18, 24].forEach((h) => {
+        const x = padL + (cw * h) / 24;
+        svg += `<text x="${x}" y="${H - 6}" text-anchor="middle">${String(h).padStart(2, '0')}:00</text>`;
+      });
+      svg += `</g>`;
+
+      if (points.length) {
+        const buildPath = (getter, yFn) => points.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${xForT(p.t).toFixed(1)},${yFn(getter(p)).toFixed(1)}`).join(' ');
+        const firstX = xForT(points[0].t).toFixed(1);
+        const lastX = xForT(points[points.length - 1].t).toFixed(1);
+        const baseY = (padT + ch).toFixed(1);
+
+        if (repSeriesVisible.soc) {
+          const socPts = points.filter((p) => p.soc !== null && p.soc !== undefined);
+          if (socPts.length) {
+            const dSoc = socPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${xForT(p.t).toFixed(1)},${yForSoc(p.soc).toFixed(1)}`).join(' ');
+            const fx = xForT(socPts[0].t).toFixed(1);
+            const lx = xForT(socPts[socPts.length - 1].t).toFixed(1);
+            svg += `<path d="${dSoc} L${lx},${baseY} L${fx},${baseY} Z" fill="rgba(34,197,94,0.16)" />`;
+            svg += `<path d="${dSoc}" fill="none" stroke="#22c55e" stroke-width="1.8" />`;
+          }
+        }
+        if (repSeriesVisible.pur) {
+          const dPur = buildPath((p) => p.pur, yForW);
+          svg += `<path d="${dPur} L${lastX},${baseY} L${firstX},${baseY} Z" fill="rgba(234,179,8,0.15)" />`;
+          svg += `<path d="${dPur}" fill="none" stroke="#eab308" stroke-width="1.8" />`;
+        }
+        if (repSeriesVisible.con) {
+          const dCon = buildPath((p) => p.con, yForW);
+          svg += `<path d="${dCon}" fill="none" stroke="#ef4444" stroke-width="1.8" />`;
+        }
+        if (repSeriesVisible.sun) {
+          const dSun = buildPath((p) => p.gen, yForW);
+          svg += `<path d="${dSun}" fill="none" stroke="#1d4ed8" stroke-width="1.8" />`;
+        }
+      }
+      svg += `<line id="repCrosshair" x1="-10" y1="${padT}" x2="-10" y2="${padT + ch}" stroke="#475569" stroke-width="1" stroke-dasharray="2,2" class="hidden" />`;
+
+      repChartSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      repChartSvg.innerHTML = svg;
+
+      repChartSvg.onpointerdown = repChartSvg.onpointermove = (ev) => {
+        if (!points.length) return;
+        const rect = repChartSvg.getBoundingClientRect();
+        const relX = ((ev.clientX - rect.left) / rect.width) * W;
+        const t = dayStart + ((relX - padL) / cw) * 86400;
+        let best = points[0], bestDist = Infinity;
+        for (const p of points) {
+          const dist = Math.abs(p.t - t);
+          if (dist < bestDist) { bestDist = dist; best = p; }
+        }
+        const chLine = document.getElementById('repCrosshair');
+        if (chLine) {
+          const cx = xForT(best.t).toFixed(1);
+          chLine.setAttribute('x1', cx);
+          chLine.setAttribute('x2', cx);
+          chLine.classList.remove('hidden');
+        }
+        const dt = new Date(best.t * 1000);
+        const hm = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+        repTooltip.textContent = `الساعة ${hm} • شمس: ${fmtPowerShort(best.gen)} • استهلاك: ${fmtPowerShort(best.con)} • شبكة: ${fmtPowerShort(best.pur)} • بطارية: ${best.soc !== null ? Math.round(best.soc) + '%' : '--'}`;
+        repTooltip.classList.remove('hidden');
+      };
+    }
+
+    function renderPeriodBarChart(items) {
+      repChartInner.style.width = '100%';
+      const W = Math.max(340, repChartWrap.clientWidth);
+      const H = 240;
+      const padL = 36, padR = 14, padT = 18, padB = 26;
+      const cw = W - padL - padR;
+      const ch = H - padT - padB;
+
+      let maxKwh = 5;
+      for (const it of items) {
+        if (repSeriesVisible.sun) maxKwh = Math.max(maxKwh, Number(it.generationValue || 0));
+        if (repSeriesVisible.con) maxKwh = Math.max(maxKwh, Number(it.consumptionValue || 0));
+        if (repSeriesVisible.pur) maxKwh = Math.max(maxKwh, Number(it.purchaseValue || 0));
+      }
+      maxKwh = Math.ceil(maxKwh * 1.15);
+
+      let svg = `<g stroke="#cbd5e1" stroke-width="0.7" stroke-dasharray="3,3">`;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (ch * i) / 4;
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" />`;
+      }
+      svg += `</g>`;
+      svg += `<g fill="#64748b" font-size="10" font-weight="700">`;
+      svg += `<text x="${padL - 4}" y="${padT + 4}" text-anchor="end">${maxKwh}</text>`;
+      svg += `<text x="${padL - 4}" y="${padT + ch}" text-anchor="end">0</text>`;
+      svg += `<text x="${padL}" y="${padT - 5}" text-anchor="start">kWh</text>`;
+      svg += `</g>`;
+
+      const n = Math.max(1, items.length);
+      const slotW = cw / n;
+      const seriesList = [];
+      if (repSeriesVisible.sun) seriesList.push({ key: 'generationValue', color: '#1d4ed8' });
+      if (repSeriesVisible.con) seriesList.push({ key: 'consumptionValue', color: '#ef4444' });
+      if (repSeriesVisible.pur) seriesList.push({ key: 'purchaseValue', color: '#eab308' });
+      const barW = Math.max(2, Math.min(10, (slotW * 0.72) / Math.max(1, seriesList.length)));
+
+      items.forEach((it, idx) => {
+        const gx = padL + idx * slotW + slotW * 0.14;
+        seriesList.forEach((s, si) => {
+          const val = Math.max(0, Number(it[s.key] || 0));
+          const bh = (val / maxKwh) * ch;
+          const bx = gx + si * barW;
+          const by = padT + ch - bh;
+          svg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="1.5" fill="${s.color}" />`;
+        });
+        const lbl = repMode === 'month' ? String(it.day || (idx + 1)) : String(it.month || (idx + 1));
+        if (n <= 12 || idx % 5 === 0 || idx === n - 1) {
+          svg += `<text x="${(padL + (idx + 0.5) * slotW).toFixed(1)}" y="${H - 6}" fill="#64748b" font-size="10" font-weight="700" text-anchor="middle">${lbl}</text>`;
+        }
+      });
+
+      repChartSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      repChartSvg.innerHTML = svg;
+      repChartSvg.onpointerdown = repChartSvg.onpointermove = (ev) => {
+        if (!items.length) return;
+        const rect = repChartSvg.getBoundingClientRect();
+        const relX = ((ev.clientX - rect.left) / rect.width) * W;
+        const idx = Math.max(0, Math.min(items.length - 1, Math.floor((relX - padL) / slotW)));
+        const it = items[idx];
+        const tag = repMode === 'month' ? `${it.year}/${it.month}/${it.day}` : `${it.year}/${it.month}`;
+        repTooltip.textContent = `${tag} • شمس: ${Number(it.generationValue || 0).toFixed(2)} kWh • استهلاك: ${Number(it.consumptionValue || 0).toFixed(2)} kWh • شبكة: ${Number(it.purchaseValue || 0).toFixed(2)} kWh`;
+        repTooltip.classList.remove('hidden');
+      };
+    }
+
+    async function loadReportData() {
+      updateRepPeriodUI();
+      repTooltip.classList.add('hidden');
+      const url = normalizeWorkerUrl(deyeWorkerUrlInput.value);
+      if (!url) {
+        setRepStatus('أدخل رابط Cloudflare Worker في الإعدادات لعرض التقارير.', true);
+        return;
+      }
+      setRepStatus('جاري تحميل بيانات التقرير...');
+      try {
+        if (repMode === 'day') {
+          const dateStr = fmtDateYmd(repCursor);
+          const startTs = Math.floor(new Date(repCursor.getFullYear(), repCursor.getMonth(), repCursor.getDate(), 0, 0, 0).getTime() / 1000);
+          const endTs = startTs + 86399;
+          const res = await fetch(url, {
+            method: 'POST', mode: 'cors', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'report_day', date: dateStr, startTimestamp: startTs, endTimestamp: endTs }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
+          repLastDayData = data;
+          renderDayChart(data.points || []);
+          renderBreakdownCards(data.summary || {});
+          setRepStatus(data.points?.length ? '' : 'لا توجد قراءات مسجلة لهذا اليوم.');
+        } else {
+          let granularity = 1, startAt = '', endAt = '';
+          const y = repCursor.getFullYear();
+          const m = repCursor.getMonth() + 1;
+          if (repMode === 'month') {
+            granularity = 1;
+            const lastDay = new Date(y, m, 0).getDate();
+            startAt = `${y}-${String(m).padStart(2, '0')}-01`;
+            endAt = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+          } else {
+            granularity = 2;
+            startAt = `${y}-01`;
+            endAt = `${y}-12`;
+          }
+          const res = await fetch(url, {
+            method: 'POST', mode: 'cors', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'report_period', granularity, startAt, endAt }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
+          const items = data.items || [];
+          repLastPeriodItems = items;
+          const sum = items.reduce((acc, it) => ({
+            generationValue: acc.generationValue + Number(it.generationValue || 0),
+            consumptionValue: acc.consumptionValue + Number(it.consumptionValue || 0),
+            purchaseValue: acc.purchaseValue + Number(it.purchaseValue || 0),
+            chargeValue: acc.chargeValue + Number(it.chargeValue || 0),
+            dischargeValue: acc.dischargeValue + Number(it.dischargeValue || 0),
+          }), { generationValue: 0, consumptionValue: 0, purchaseValue: 0, chargeValue: 0, dischargeValue: 0 });
+          repLegCon.textContent = `${sum.consumptionValue.toFixed(1)} kWh`;
+          repLegPur.textContent = `${sum.purchaseValue.toFixed(1)} kWh`;
+          repLegSoc.textContent = '--';
+          repLegSun.textContent = `${sum.generationValue.toFixed(1)} kWh`;
+          renderPeriodBarChart(items);
+          renderBreakdownCards(sum);
+          setRepStatus(items.length ? '' : 'لا توجد بيانات لهذه الفترة.');
+        }
+      } catch (err) {
+        setRepStatus(err.message || 'تعذر جلب التقرير.', true);
+      }
+    }
+
+    async function loadCustomRangeStats() {
+      const url = normalizeWorkerUrl(deyeWorkerUrlInput.value);
+      if (!url) {
+        repRangeStatus.textContent = 'أدخل رابط Cloudflare Worker أولاً.';
+        repRangeStatus.classList.remove('hidden');
+        return;
+      }
+      const s = repRangeStart.value;
+      const e = repRangeEnd.value;
+      if (!s || !e || s > e) {
+        repRangeStatus.textContent = 'اختر فترة زمنية صحيحة.';
+        repRangeStatus.classList.remove('hidden');
+        return;
+      }
+      repRangeStatus.textContent = 'جاري حساب إحصائيات الفترة...';
+      repRangeStatus.classList.remove('hidden');
+      try {
+        const res = await fetch(url, {
+          method: 'POST', mode: 'cors', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'report_period', granularity: 1, startAt: s, endAt: e }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
+        const items = data.items || [];
+        const sum = items.reduce((acc, it) => ({
+          gen: acc.gen + Number(it.generationValue || 0),
+          con: acc.con + Number(it.consumptionValue || 0),
+          pur: acc.pur + Number(it.purchaseValue || 0),
+        }), { gen: 0, con: 0, pur: 0 });
+        repRangeProdVal.textContent = `${sum.gen.toFixed(2)} kWh`;
+        repRangeConsVal.textContent = `${sum.con.toFixed(2)} kWh`;
+        repRangePurVal.textContent = `${sum.pur.toFixed(2)} kWh`;
+        repRangeStatus.classList.add('hidden');
+      } catch (err) {
+        repRangeStatus.textContent = err.message || 'تعذر جلب إحصائيات الفترة.';
+        repRangeStatus.classList.remove('hidden');
+      }
+    }
+
+    function initReportsOnTabOpen() {
+      if (!repRangeStart.value || !repRangeEnd.value) {
+        const now = new Date();
+        const first = new Date(now.getFullYear(), now.getMonth(), 1);
+        repRangeStart.value = fmtDateYmd(first);
+        repRangeEnd.value = fmtDateYmd(now);
+      }
+      if (!repLoadedOnce) {
+        repLoadedOnce = true;
+        loadReportData();
+        if (deyeWorkerUrlInput.value.trim()) loadCustomRangeStats();
+      } else if (repMode === 'day' && repLastDayData) {
+        renderDayChart(repLastDayData.points || []);
+      }
+    }
+
+    repModeDayBtn.addEventListener('click', () => { repMode = 'day'; loadReportData(); });
+    repModeMonthBtn.addEventListener('click', () => { repMode = 'month'; loadReportData(); });
+    repModeYearBtn.addEventListener('click', () => { repMode = 'year'; loadReportData(); });
+    repRefreshBtn.addEventListener('click', loadReportData);
+    repPrevBtn.addEventListener('click', () => {
+      if (repMode === 'day') repCursor.setDate(repCursor.getDate() - 1);
+      else if (repMode === 'month') repCursor.setMonth(repCursor.getMonth() - 1);
+      else repCursor.setFullYear(repCursor.getFullYear() - 1);
+      loadReportData();
+    });
+    repNextBtn.addEventListener('click', () => {
+      if (repMode === 'day') repCursor.setDate(repCursor.getDate() + 1);
+      else if (repMode === 'month') repCursor.setMonth(repCursor.getMonth() + 1);
+      else repCursor.setFullYear(repCursor.getFullYear() + 1);
+      loadReportData();
+    });
+    repFilterBtn.addEventListener('click', () => repFilterPanel.classList.toggle('hidden'));
+    document.querySelectorAll('.rep-series-chk').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        repSeriesVisible[chk.dataset.series] = chk.checked;
+        if (repMode === 'day' && repLastDayData) renderDayChart(repLastDayData.points || []);
+        else if (repLastPeriodItems.length) renderPeriodBarChart(repLastPeriodItems);
+      });
+    });
+    repZoomInBtn.addEventListener('click', () => {
+      repZoom = Math.min(4, repZoom + 1);
+      if (repMode === 'day' && repLastDayData) renderDayChart(repLastDayData.points || []);
+    });
+    repZoomOutBtn.addEventListener('click', () => {
+      repZoom = Math.max(1, repZoom - 1);
+      if (repMode === 'day' && repLastDayData) renderDayChart(repLastDayData.points || []);
+    });
+    repZoomResetBtn.addEventListener('click', () => {
+      repZoom = 1;
+      if (repMode === 'day' && repLastDayData) renderDayChart(repLastDayData.points || []);
+    });
+    repRangeFetchBtn.addEventListener('click', loadCustomRangeStats);
+    document.querySelectorAll('.rep-range-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const days = Number(btn.dataset.days || 7);
+        const end = new Date();
+        const start = new Date();
+        start.setDate(end.getDate() - Math.max(0, days - 1));
+        repRangeStart.value = fmtDateYmd(start);
+        repRangeEnd.value = fmtDateYmd(end);
+        loadCustomRangeStats();
+      });
+    });
   </script>
 </body>
 </html>
