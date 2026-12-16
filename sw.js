@@ -1,4 +1,4 @@
-const CACHE_NAME = 'solar-battery-calc-v19';
+const CACHE_NAME = 'solar-battery-calc-v12.3';
 const ASSETS = [
   './',
   './index.html',
