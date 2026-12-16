@@ -393,6 +393,21 @@
     .modal-card { width: 100%; max-width: 24rem; background-color: #ffffff; border-radius: 1.5rem; padding: 1.25rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); border: 1px solid #e2e8f0; }
     body.dark .modal-card { background-color: #1e293b; border-color: #334155; }
   </style>
+  <style>
+    html.dark, html.dark body { background-color: #0f172a !important; color: #f1f5f9 !important; }
+  </style>
+  <script>
+    (function() {
+      try {
+        if (localStorage.getItem('solar_calc_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+        var fs = localStorage.getItem('solar_calc_font_size');
+        if (fs === 'md') document.documentElement.classList.add('font-md');
+        else if (fs === 'lg') document.documentElement.classList.add('font-lg');
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
   <div class="max-w-2xl mx-auto px-4 py-6 sm:py-10">
@@ -849,7 +864,7 @@
 
         <!-- Date Navigator + Filter + Zoom -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5" dir="ltr">
             <button id="repPrevBtn" type="button" aria-label="السابق" class="w-8 h-8 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50">‹</button>
             <span id="repPeriodLabel" class="text-sm font-extrabold text-slate-800 tabular-nums px-2">--</span>
             <button id="repNextBtn" type="button" aria-label="التالي" class="w-8 h-8 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 disabled:opacity-40">›</button>
@@ -1172,10 +1187,12 @@
     function applyTheme(newTheme) {
       theme = newTheme === 'dark' ? 'dark' : 'light';
       if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
         document.body.classList.add('dark');
         iconMoon.classList.add('hidden');
         iconSun.classList.remove('hidden');
       } else {
+        document.documentElement.classList.remove('dark');
         document.body.classList.remove('dark');
         iconSun.classList.add('hidden');
         iconMoon.classList.remove('hidden');
@@ -2359,17 +2376,53 @@
       repModeYearBtn.className = repMode === 'year' ? 'flex-1 py-1.5 text-xs font-extrabold rounded-lg bg-white text-emerald-700 shadow-sm transition' : 'flex-1 py-1.5 text-xs font-extrabold rounded-lg text-slate-600 transition';
     }
 
-    function renderBreakdownCards(totals) {
+    function renderBreakdownCards(totals, points = []) {
       const gen = Math.max(0, Number(totals?.generationValue || 0));
       const con = Math.max(0, Number(totals?.consumptionValue || 0));
       const pur = Math.max(0, Number(totals?.purchaseValue || 0));
       const chg = Math.max(0, Number(totals?.chargeValue || 0));
       const dis = Math.max(0, Number(totals?.dischargeValue || 0));
 
-      const toBat = Math.min(gen, chg);
-      const toLoad = Math.max(0, gen - toBat);
+      let toLoad = 0, toBat = 0, fromSolar = 0, fromGrid = 0, fromBat = 0;
+
+      if (Array.isArray(points) && points.length >= 2) {
+        let rawGen = 0, rawCon = 0, rawSolarToLoad = 0, rawGridToLoad = 0;
+        for (let i = 1; i < points.length; i++) {
+          const dt = Math.min(0.5, Math.max(0, (Number(points[i].t) - Number(points[i - 1].t)) / 3600));
+          if (dt <= 0) continue;
+          const g = Math.max(0, Number(points[i].gen || 0));
+          const c = Math.max(0, Number(points[i].con || 0));
+          const p = Math.max(0, Number(points[i].pur || 0));
+          rawGen += (g * dt) / 1000;
+          rawCon += (c * dt) / 1000;
+          const s2l = Math.min(g, c);
+          const g2l = Math.min(p, Math.max(0, c - s2l));
+          rawSolarToLoad += (s2l * dt) / 1000;
+          rawGridToLoad += (g2l * dt) / 1000;
+        }
+        const genScale = (rawGen > 0 && gen > 0) ? (gen / rawGen) : 1;
+        const conScale = (rawCon > 0 && con > 0) ? (con / rawCon) : 1;
+        toLoad = Math.min(gen, con, rawSolarToLoad * genScale);
+        toBat = Math.max(0, gen - toLoad);
+        fromSolar = toLoad;
+        fromBat = Math.min(Math.max(0, con - fromSolar), dis > 0 ? dis : Math.max(0, con - fromSolar - rawGridToLoad * conScale));
+        fromGrid = Math.max(0, con - fromSolar - fromBat);
+      } else {
+        fromBat = Math.min(con, dis);
+        const remCon = Math.max(0, con - fromBat);
+        const gridUsedForBat = Math.max(0, chg - gen);
+        const gridAvailableForLoad = Math.max(0, pur - gridUsedForBat);
+        fromGrid = Math.min(remCon, gridAvailableForLoad);
+        fromSolar = Math.min(gen, Math.max(0, remCon - fromGrid));
+        if (fromSolar + fromGrid + fromBat < con) {
+          fromGrid = Math.min(pur, Math.max(0, con - fromSolar - fromBat));
+        }
+        toLoad = fromSolar;
+        toBat = Math.max(0, gen - toLoad);
+      }
+
       const toLoadP = gen > 0 ? (toLoad / gen) * 100 : 0;
-      const toBatP = gen > 0 ? 100 - toLoadP : 0;
+      const toBatP = gen > 0 ? Math.max(0, 100 - toLoadP) : 0;
 
       repProdTotal.textContent = `${gen.toFixed(2)} kWh`;
       repToLoadPct.textContent = `${toLoadP.toFixed(1)}%`;
@@ -2379,9 +2432,6 @@
       repToLoadVal.textContent = `${toLoad.toFixed(2)} kWh`;
       repToBatVal.textContent = `${toBat.toFixed(2)} kWh`;
 
-      const fromGrid = Math.min(con, pur);
-      const fromBat = Math.min(Math.max(0, con - fromGrid), dis);
-      const fromSolar = Math.max(0, con - fromGrid - fromBat);
       const fSolarP = con > 0 ? (fromSolar / con) * 100 : 0;
       const fGridP = con > 0 ? (fromGrid / con) * 100 : 0;
       const fBatP = con > 0 ? Math.max(0, 100 - fSolarP - fGridP) : 0;
@@ -2632,7 +2682,7 @@
           if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
           repLastDayData = data;
           renderDayChart(data.points || []);
-          renderBreakdownCards(data.summary || {});
+          renderBreakdownCards(data.summary || {}, data.points || []);
           setRepStatus(data.points?.length ? '' : 'لا توجد قراءات مسجلة لهذا اليوم.');
         } else {
           let granularity = 1, startAt = '', endAt = '';
