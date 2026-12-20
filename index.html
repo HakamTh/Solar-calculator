@@ -852,6 +852,7 @@
             <button id="saveGridAmpBtn" type="button" disabled class="deye-btn py-2 px-4 rounded-xl shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">حفظ</button>
           </div>
         </div>
+        <div id="gridAmpErr" class="hidden text-xs font-bold text-red-600 dark:text-red-400 mt-2"></div>
         <div id="gridCtrlStatus" class="text-xs font-semibold text-slate-500 mt-2.5">اضغط «قراءة» أولاً لجلب القيمة الحالية من الإنفرتر قبل التعديل.</div>
       </section>
 
@@ -1829,6 +1830,27 @@
     const readGridAmpBtn = document.getElementById('readGridAmpBtn');
     const saveGridAmpBtn = document.getElementById('saveGridAmpBtn');
     const gridCtrlStatus = document.getElementById('gridCtrlStatus');
+    const gridAmpErr = document.getElementById('gridAmpErr');
+    let gridAmpErrTimer = null;
+    function showGridAmpErr(msg) {
+      if (!gridAmpErr) return;
+      gridAmpErr.textContent = msg;
+      gridAmpErr.classList.remove('hidden');
+      if (gridAmpErrTimer) clearTimeout(gridAmpErrTimer);
+      gridAmpErrTimer = setTimeout(() => {
+        if (gridAmpErr) gridAmpErr.classList.add('hidden');
+      }, 6000);
+    }
+    function clearGridAmpErr() {
+      if (gridAmpErrTimer) { clearTimeout(gridAmpErrTimer); gridAmpErrTimer = null; }
+      if (gridAmpErr) { gridAmpErr.textContent = ''; gridAmpErr.classList.add('hidden'); }
+    }
+    if (gridAmpereInput) {
+      gridAmpereInput.addEventListener('input', () => {
+        const v = parseFloat(gridAmpereInput.value);
+        if (Number.isFinite(v) && v >= 0 && v <= 125) clearGridAmpErr();
+      });
+    }
     const deyeStatusText = document.getElementById('deyeStatusText');
     const deyeTimeBadge = document.getElementById('deyeTimeBadge');
 
@@ -2284,9 +2306,11 @@
       const rawVal = parseFloat(gridAmpereInput.value);
       const amp = Math.round(rawVal);
       if (!Number.isFinite(rawVal) || amp < 0 || amp > 125) {
-        showGridCtrlStatus('الحد الأقصى لشحن الشبكة هو 125 أمبير (أدخل قيمة بين 0 و 125).', 'err');
+        showGridAmpErr('الحد الأقصى لشحن الشبكة هو 125 أمبير (أدخل قيمة بين 0 و 125).');
+        gridAmpereInput.focus();
         return;
       }
+      clearGridAmpErr();
       gridAmpereInput.value = amp;
       if (gridReadTimer) { clearInterval(gridReadTimer); gridReadTimer = null; }
       readGridAmpBtn.disabled = true;
@@ -2717,12 +2741,19 @@
       };
 
       window.__repSelectDayPointAtClientX = selectDayPointAtClientX;
+      window.__repDesktopLocked = false;
       repChartSvg.onpointerdown = (ev) => {
         if (ev.pointerType === 'touch') return;
+        if (ev.button !== 0) return;
+        window.__repDesktopLocked = !window.__repDesktopLocked;
         selectDayPointAtClientX(ev.clientX);
+        if (repSelectedTime && window.__repDesktopLocked) {
+          repSelectedTime.textContent = repSelectedTime.textContent.replace(' (مثبّت)', '') + ' (مثبّت)';
+        }
       };
       repChartSvg.onpointermove = (ev) => {
         if (ev.pointerType === 'touch') return;
+        if (window.__repDesktopLocked) return;
         selectDayPointAtClientX(ev.clientX);
       };
     }
@@ -2972,7 +3003,7 @@
       const lastDay = new Date(ey, em, 0).getDate();
       const start = `${sy}-${String(sm).padStart(2, '0')}-01`;
       const end = `${ey}-${String(em).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
-      const label = cycleMonths === 1 ? `${sy}/${String(sm).padStart(2, '0')}` : `${sm}-${em}/${ey}`;
+      const label = cycleMonths === 1 ? `شهر ${sm} / ${sy}` : `${sm} و${em} / ${ey}`;
       return { key: `${start}_${end}`, start, end, label };
     }
 
@@ -3061,13 +3092,13 @@
           const { tier, price } = resolveTierForTotal(cycleTotalPur, tariff);
           totalCost += c.selectedPur * price;
           const sym = tariff.currency === 'USD' ? '$' : 'ل.س';
-          hintParts.push(`دورة ${c.label}: ${cycleTotalPur.toFixed(1)} kWh (شريحة ${tier} × ${price} ${sym})`);
+          hintParts.push(`دورة ${c.label}: <span dir="ltr" class="inline-block tabular-nums">${cycleTotalPur.toFixed(1)} kWh</span> (شريحة ${tier} × ${price} ${sym})`);
         }));
 
         if (repRangeCostVal) repRangeCostVal.textContent = fmtCurrency(totalCost, tariff.currency);
         if (repRangeCostHint) {
           if (hintParts.length) {
-            repRangeCostHint.textContent = hintParts.join(' • ');
+            repRangeCostHint.innerHTML = hintParts.join(' • ');
             repRangeCostHint.classList.remove('hidden');
           } else {
             repRangeCostHint.classList.add('hidden');
@@ -3146,6 +3177,13 @@
       if (repMode !== 'day') return;
       applyRepZoomAnchored(repZoom - 1);
     });
+    repChartWrap.addEventListener('wheel', (ev) => {
+      if (repMode !== 'day') return;
+      ev.preventDefault();
+      const step = ev.deltaY < 0 ? 0.5 : -0.5;
+      applyRepZoomAnchored(repZoom + step, ev.clientX);
+    }, { passive: false });
+
     repZoomResetBtn.addEventListener('click', () => {
       repZoom = 1;
       repChartWrap.scrollLeft = 0;
