@@ -1,7 +1,7 @@
 // Cloudflare Worker: Deye Cloud Proxy (Telemetry + Grid Voltage + Grid Charge Ampere + Reports)
 // Environment Variables (Secrets) in Cloudflare Worker Settings:
 //   DEYE_APP_ID, DEYE_APP_SECRET, DEYE_EMAIL, DEYE_PASSWORD, ADMIN_PIN
-// Optional: DEYE_BASE_URL, DEYE_STATION_ID, DEYE_DEVICE_SN
+// Optional: DEYE_BASE_URL, DEYE_STATION_ID, DEYE_DEVICE_SN, MAX_GRID_AMPERE (default 125)
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -180,6 +180,29 @@ async function fetchDailyHistoryRow(baseUrl, authHeaders, stationId, dateStr) {
   return items.find((it) => itemYmd(it) === dateStr) || items[0] || null;
 }
 
+async function fetchDailyHistoryRangeMerged(baseUrl, authHeaders, stationId, startAt, endAt) {
+  const map = new Map();
+  let cur = startAt;
+  while (cur <= endAt) {
+    // Chunk into max 25-day windows to avoid Deye OpenAPI's 31-day granularity=2 empty response bug
+    let chunkEnd = addDaysYmd(cur, 24);
+    if (chunkEnd > endAt) chunkEnd = endAt;
+    const queryEnd = addDaysYmd(chunkEnd, 1);
+    let hist = await fetchStationHistory(baseUrl, authHeaders, stationId, 2, cur, queryEnd);
+    let items = hist?.stationDataItems || [];
+    if (!items.length) {
+      hist = await fetchStationHistory(baseUrl, authHeaders, stationId, 1, cur, queryEnd);
+      items = hist?.stationDataItems || [];
+    }
+    for (const it of items) {
+      const d = itemYmd(it);
+      if (d && d >= cur && d <= chunkEnd) map.set(d, it);
+    }
+    cur = addDaysYmd(chunkEnd, 1);
+  }
+  return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0])).map((e) => e[1]);
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return jsonResponse({ ok: true });
@@ -254,18 +277,12 @@ export default {
           endAt = todayYmd;
         }
         if (startAt > endAt) return jsonResponse({ ok: true, stationId, granularity, items: [] });
-        const queryEnd = (granularity === 2 && /^\d{4}-\d{2}-\d{2}$/.test(endAt)) ? addDaysYmd(endAt, 1) : endAt;
-        let histData = await fetchStationHistory(baseUrl, authHeaders, stationId, granularity, startAt, queryEnd);
-        let items = histData?.stationDataItems || [];
-        if (!items.length && granularity === 2) {
-          histData = await fetchStationHistory(baseUrl, authHeaders, stationId, 1, startAt, queryEnd);
+        let items = [];
+        if (granularity === 2 && /^\d{4}-\d{2}-\d{2}$/.test(startAt) && /^\d{4}-\d{2}-\d{2}$/.test(endAt)) {
+          items = await fetchDailyHistoryRangeMerged(baseUrl, authHeaders, stationId, startAt, endAt);
+        } else {
+          const histData = await fetchStationHistory(baseUrl, authHeaders, stationId, granularity, startAt, endAt);
           items = histData?.stationDataItems || [];
-        }
-        if (/^\d{4}-\d{2}-\d{2}$/.test(endAt)) {
-          items = items.filter((it) => {
-            const d = itemYmd(it);
-            return !d || (d >= startAt && d <= endAt);
-          });
         }
         return jsonResponse({ ok: true, stationId, granularity, items });
       }
@@ -298,7 +315,8 @@ export default {
       if (action === 'set_grid_ampere') {
         const rawAmp = body.value ?? body.gridChargeAmpere ?? url.searchParams.get('value');
         const ampereInt = Math.round(Number(rawAmp));
-        if (!Number.isFinite(ampereInt) || ampereInt < 0 || ampereInt > 150) return jsonResponse({ ok: false, error: 'قيمة الأمبير يجب أن تكون بين 0 و 150' }, 400);
+        const maxAmp = Number(env.MAX_GRID_AMPERE) > 0 ? Math.round(Number(env.MAX_GRID_AMPERE)) : 125;
+        if (!Number.isFinite(ampereInt) || ampereInt < 0 || ampereInt > maxAmp) return jsonResponse({ ok: false, error: `الحد الأقصى لشحن الشبكة هو ${maxAmp} أمبير.` }, 400);
         const deviceSn = await getDeviceSn(baseUrl, authHeaders, stationId, env.DEYE_DEVICE_SN);
         if (!deviceSn) return jsonResponse({ ok: false, error: 'لم يتم العثور على رقم الإنفرتر (deviceSn)' }, 404);
         const writeRes = await fetch(`${baseUrl}/v1.0/strategy/dynamicControl`, {
