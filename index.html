@@ -261,7 +261,7 @@
     .main-tab-btn { padding: 0.55rem 0.25rem; border-radius: 0.75rem; font-size: 0.78rem; font-weight: 800; color: #475569; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: all 150ms ease; }
     @media (min-width: 480px) { .main-tab-btn { font-size: 0.875rem; padding: 0.6rem 0.5rem; } }
 
-    /* v13.1 Explicit Layout & Dark-Mode Classes */
+    /* v14 Explicit Layout & Dark-Mode Classes */
     .daily-sum-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
     @media (min-width: 640px) { .daily-sum-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .daily-sum-card { border-radius: 0.75rem; border: 1px solid #e2e8f0; background-color: #f8fafc; padding: 0.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
@@ -291,6 +291,10 @@
     .rep-date-cal-icon { width: 15px; height: 15px; opacity: 0.7; flex-shrink: 0; }
     .rep-date-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; color-scheme: light; }
     body.dark .rep-date-native { color-scheme: dark; }
+    body.dark #tariffModal select, body.dark #tariffModal input { background-color: #0f172a; border-color: #334155; color: #f1f5f9; }
+    body.dark #tariffModal .bg-slate-50\/70 { background-color: rgba(15, 23, 42, 0.55); border-color: #334155; }
+    body.dark #tariffSettingsBtn { background-color: #1e293b; border-color: #334155; color: #cbd5e1; }
+    body.dark #repRangeCostVal { color: #34d399; }
     .rep-range-icon { width: 20px; height: 20px; flex-shrink: 0; display: block; }
     .main-tab-btn.active { background-color: #ffffff; color: #059669; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
     body.dark .main-tabs { background-color: #1e293b; border: 1px solid #334155; }
@@ -840,7 +844,7 @@
           <label for="gridAmpereInput" class="text-xs sm:text-sm font-bold text-slate-700 shrink-0">أمبير الشحن (Grid Charge Ampere):</label>
           <div class="flex items-center gap-2 flex-1">
             <div class="relative flex-1 min-w-0">
-              <input id="gridAmpereInput" type="number" min="0" max="150" step="1" placeholder="--" disabled
+              <input id="gridAmpereInput" type="number" min="0" max="125" step="1" placeholder="--" disabled
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-extrabold text-slate-900 tabular-nums disabled:opacity-50 disabled:cursor-not-allowed" />
             </div>
             <span class="text-xs font-extrabold text-slate-500 shrink-0">A</span>
@@ -924,7 +928,7 @@
 
         <!-- Scrollable / Pinch-Zoomable Chart -->
         <div id="repChartStatus" class="text-xs font-semibold text-slate-500 mb-2 hidden"></div>
-        <div id="repChartWrap" class="w-full overflow-x-auto rounded-xl border border-slate-200 bg-slate-50/50 relative select-none" style="touch-action: pan-x pan-y;">
+        <div id="repChartWrap" dir="ltr" class="w-full overflow-x-auto rounded-xl border border-slate-200 bg-slate-50/50 relative select-none" style="touch-action: pan-x pan-y;">
           <div id="repChartInner" style="width:100%; min-width:100%; height:240px;">
             <svg id="repChartSvg" class="w-full h-full block"></svg>
           </div>
@@ -1057,8 +1061,117 @@
             </div>
             <strong id="repRangePurVal" class="text-slate-900 tabular-nums">-- kWh</strong>
           </div>
+          <div class="pt-2 border-t border-slate-200/80 dark:border-slate-700/80">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 font-bold text-slate-700">
+                <svg class="rep-range-icon" width="22" height="22" style="width:22px;height:22px;flex-shrink:0" viewBox="0 0 64 64" fill="none">
+                  <circle cx="32" cy="32" r="24" fill="#10b981" fill-opacity="0.18" stroke="#10b981" stroke-width="3"/>
+                  <path d="M32 16V48M40 23C40 19.7 36.4 18 32 18C27.6 18 24 19.9 24 23C24 26.8 28 28 32 29C36 30 40 31.3 40 35.5C40 39 36.4 41 32 41C27.6 41 24 39.2 24 36" stroke="#059669" stroke-width="3.2" stroke-linecap="round"/>
+                </svg>
+                <span>تكلفة كهرباء الشبكة</span>
+                <button id="tariffSettingsBtn" type="button" title="إعدادات سعر الكهرباء والشرائح" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100">⚙️ إعدادات</button>
+              </div>
+              <strong id="repRangeCostVal" class="text-emerald-700 tabular-nums">--</strong>
+            </div>
+            <div id="repRangeCostHint" class="text-[11px] font-semibold text-slate-500 mt-1 hidden"></div>
+          </div>
         </div>
       </section>
+    </div>
+  </div>
+
+  <!-- Electricity Tariff Settings Modal -->
+  <div id="tariffModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tariffModalTitle">
+    <div class="modal-card" style="max-width: 440px;">
+      <h3 id="tariffModalTitle" class="text-base font-extrabold text-slate-900 mb-1">إعدادات تكلفة كهرباء الشبكة</h3>
+      <p class="text-xs text-slate-500 mb-3 leading-relaxed">
+        يتم حساب كامل كمية الكهرباء المشتراة من الشبكة على سعر الشريحة التي وصل إليها <strong>إجمالي الدورة الكاملة</strong> (وليس بشكل تراكمي). حتى عند اختيار نطاق قصير مثل 15 يوماً، يُفحص إجمالي الدورة لتحديد سعر الكيلوواط.
+      </p>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
+        <div>
+          <label for="tariffCurrency" class="block font-bold text-slate-600 mb-1">العملة</label>
+          <select id="tariffCurrency" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-800">
+            <option value="SYP">الليرة السورية (ل.س)</option>
+            <option value="USD">الدولار الأمريكي ($)</option>
+          </select>
+        </div>
+        <div>
+          <label for="tariffTierCount" class="block font-bold text-slate-600 mb-1">عدد الشرائح</label>
+          <select id="tariffTierCount" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-800">
+            <option value="1">شريحة واحدة (سعر ثابت)</option>
+            <option value="2">شريحتان</option>
+            <option value="3">3 شرائح</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
+        <div>
+          <label for="tariffCycleMonths" class="block font-bold text-slate-600 mb-1">مدة الدورة (أشهر)</label>
+          <input id="tariffCycleMonths" type="number" min="1" max="12" step="1" value="2" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold text-slate-800 tabular-nums" />
+        </div>
+        <div>
+          <label for="tariffCycleStartMonth" class="block font-bold text-slate-600 mb-1">بداية أول دورة بالسنة</label>
+          <select id="tariffCycleStartMonth" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-800">
+            <option value="1">شهر 1 (1+2، 3+4...)</option>
+            <option value="2">شهر 2 (2+3، 4+5...)</option>
+            <option value="3">شهر 3</option>
+            <option value="4">شهر 4</option>
+            <option value="5">شهر 5</option>
+            <option value="6">شهر 6</option>
+            <option value="7">شهر 7</option>
+            <option value="8">شهر 8</option>
+            <option value="9">شهر 9</option>
+            <option value="10">شهر 10</option>
+            <option value="11">شهر 11</option>
+            <option value="12">شهر 12</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 mb-4 text-xs">
+        <div class="rounded-xl border border-slate-200 p-2.5 bg-slate-50/70">
+          <div class="font-extrabold text-slate-700 mb-1.5">الشريحة 1</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div id="tariffT1LimitWrap">
+              <label for="tariffT1Limit" class="block text-[11px] font-bold text-slate-500 mb-0.5">حتى (kWh)</label>
+              <input id="tariffT1Limit" type="number" min="0" step="any" value="300" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" />
+            </div>
+            <div>
+              <label for="tariffT1Price" class="block text-[11px] font-bold text-slate-500 mb-0.5">السعر لكل kWh</label>
+              <input id="tariffT1Price" type="number" min="0" step="any" value="6" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" />
+            </div>
+          </div>
+        </div>
+
+        <div id="tariffT2Wrap" class="rounded-xl border border-slate-200 p-2.5 bg-slate-50/70">
+          <div class="font-extrabold text-slate-700 mb-1.5">الشريحة 2</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div id="tariffT2LimitWrap">
+              <label for="tariffT2Limit" class="block text-[11px] font-bold text-slate-500 mb-0.5">حتى (kWh)</label>
+              <input id="tariffT2Limit" type="number" min="0" step="any" value="600" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" />
+            </div>
+            <div>
+              <label for="tariffT2Price" class="block text-[11px] font-bold text-slate-500 mb-0.5">السعر لكل kWh</label>
+              <input id="tariffT2Price" type="number" min="0" step="any" value="14" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" />
+            </div>
+          </div>
+        </div>
+
+        <div id="tariffT3Wrap" class="rounded-xl border border-slate-200 p-2.5 bg-slate-50/70 hidden">
+          <div class="font-extrabold text-slate-700 mb-1.5">الشريحة 3 (أكثر من حد الشريحة 2)</div>
+          <div>
+            <label for="tariffT3Price" class="block text-[11px] font-bold text-slate-500 mb-0.5">السعر لكل kWh</label>
+            <input id="tariffT3Price" type="number" min="0" step="any" value="20" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold tabular-nums" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2">
+        <button id="tariffCancelBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">إلغاء</button>
+        <button id="tariffSaveBtn" type="button" class="deye-btn px-4 py-2 rounded-xl text-xs">حفظ وإعادة الحساب</button>
+      </div>
     </div>
   </div>
 
@@ -2038,13 +2151,13 @@
           const kw = Number((watts / 1000).toFixed(2));
           powerInput.value = powerUnit === 'w' ? watts : kw;
           setCalcMode('charge');
-          powerNote = powerUnit === 'w' ? ` | شحن ${watts} واط` : ` | شحن ${kw} ك.و`;
+          powerNote = powerUnit === 'w' ? ` | يتم الشحن بـ ${watts} واط` : ` | يتم الشحن بـ ${kw} ك.و`;
         } else if (dischargeW > 0 || (netBatteryW !== null && netBatteryW > 0)) {
           const watts = Math.round(dischargeW > 0 ? dischargeW : Math.abs(netBatteryW));
           const kw = Number((watts / 1000).toFixed(2));
           powerInput.value = powerUnit === 'w' ? watts : kw;
           setCalcMode('discharge');
-          powerNote = powerUnit === 'w' ? ` | تفريغ ${watts} واط` : ` | تفريغ ${kw} ك.و`;
+          powerNote = powerUnit === 'w' ? ` | يتم التفريغ بـ ${watts} واط` : ` | يتم التفريغ بـ ${kw} ك.و`;
         } else {
           calculate();
         }
@@ -2170,8 +2283,8 @@
       }
       const rawVal = parseFloat(gridAmpereInput.value);
       const amp = Math.round(rawVal);
-      if (!Number.isFinite(rawVal) || amp < 0 || amp > 150) {
-        showGridCtrlStatus('أدخل قيمة صحيحة بين 0 و 150 أمبير.', 'err');
+      if (!Number.isFinite(rawVal) || amp < 0 || amp > 125) {
+        showGridCtrlStatus('الحد الأقصى لشحن الشبكة هو 125 أمبير (أدخل قيمة بين 0 و 125).', 'err');
         return;
       }
       gridAmpereInput.value = amp;
@@ -2603,13 +2716,13 @@
         repLegSun.textContent = fmtPowerShort(best.gen);
       };
 
+      window.__repSelectDayPointAtClientX = selectDayPointAtClientX;
       repChartSvg.onpointerdown = (ev) => {
-        if (ev.pointerType === 'touch' && !ev.isPrimary) return;
+        if (ev.pointerType === 'touch') return;
         selectDayPointAtClientX(ev.clientX);
       };
       repChartSvg.onpointermove = (ev) => {
-        if (repZoom > 1 && ev.pointerType === 'touch') return;
-        if (ev.buttons === 0 && ev.pointerType === 'mouse') return;
+        if (ev.pointerType === 'touch') return;
         selectDayPointAtClientX(ev.clientX);
       };
     }
@@ -2750,6 +2863,142 @@
       }
     }
 
+    // --- Electricity Tariff & Billing Cycle Calculator ---
+    const TARIFF_STORAGE_KEY = 'solar_calc_tariff_v1';
+    const DEFAULT_TARIFF = {
+      currency: 'SYP',
+      cycleMonths: 2,
+      cycleStartMonth: 1,
+      tierCount: 2,
+      t1Limit: 300,
+      t1Price: 6,
+      t2Limit: 600,
+      t2Price: 14,
+      t3Price: 20,
+    };
+
+    const repRangeCostVal = document.getElementById('repRangeCostVal');
+    const repRangeCostHint = document.getElementById('repRangeCostHint');
+    const tariffSettingsBtn = document.getElementById('tariffSettingsBtn');
+    const tariffModal = document.getElementById('tariffModal');
+    const tariffCurrencyEl = document.getElementById('tariffCurrency');
+    const tariffTierCountEl = document.getElementById('tariffTierCount');
+    const tariffCycleMonthsEl = document.getElementById('tariffCycleMonths');
+    const tariffCycleStartMonthEl = document.getElementById('tariffCycleStartMonth');
+    const tariffT1LimitWrap = document.getElementById('tariffT1LimitWrap');
+    const tariffT1LimitEl = document.getElementById('tariffT1Limit');
+    const tariffT1PriceEl = document.getElementById('tariffT1Price');
+    const tariffT2Wrap = document.getElementById('tariffT2Wrap');
+    const tariffT2LimitWrap = document.getElementById('tariffT2LimitWrap');
+    const tariffT2LimitEl = document.getElementById('tariffT2Limit');
+    const tariffT2PriceEl = document.getElementById('tariffT2Price');
+    const tariffT3Wrap = document.getElementById('tariffT3Wrap');
+    const tariffT3PriceEl = document.getElementById('tariffT3Price');
+    const tariffSaveBtn = document.getElementById('tariffSaveBtn');
+    const tariffCancelBtn = document.getElementById('tariffCancelBtn');
+
+    function loadTariff() {
+      try {
+        const raw = localStorage.getItem(TARIFF_STORAGE_KEY);
+        if (raw) return { ...DEFAULT_TARIFF, ...JSON.parse(raw) };
+      } catch (e) {}
+      return { ...DEFAULT_TARIFF };
+    }
+    function saveTariff(t) {
+      try { localStorage.setItem(TARIFF_STORAGE_KEY, JSON.stringify(t)); } catch (e) {}
+    }
+    function fmtCurrency(amount, currency) {
+      const sym = currency === 'USD' ? '$' : 'ل.س';
+      const num = Number(amount || 0);
+      const dec = currency === 'USD' ? 2 : (Math.abs(num - Math.round(num)) < 0.01 ? 0 : 2);
+      const formatted = num.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      return currency === 'USD' ? `$${formatted}` : `${formatted} ${sym}`;
+    }
+    function syncTariffModalVisibility() {
+      const tc = Number(tariffTierCountEl.value || 1);
+      if (tariffT1LimitWrap) tariffT1LimitWrap.classList.toggle('hidden', tc < 2);
+      if (tariffT2Wrap) tariffT2Wrap.classList.toggle('hidden', tc < 2);
+      if (tariffT2LimitWrap) tariffT2LimitWrap.classList.toggle('hidden', tc < 3);
+      if (tariffT3Wrap) tariffT3Wrap.classList.toggle('hidden', tc < 3);
+    }
+    function openTariffModal() {
+      const t = loadTariff();
+      tariffCurrencyEl.value = t.currency;
+      tariffTierCountEl.value = String(t.tierCount);
+      tariffCycleMonthsEl.value = String(t.cycleMonths);
+      tariffCycleStartMonthEl.value = String(t.cycleStartMonth);
+      tariffT1LimitEl.value = String(t.t1Limit);
+      tariffT1PriceEl.value = String(t.t1Price);
+      tariffT2LimitEl.value = String(t.t2Limit);
+      tariffT2PriceEl.value = String(t.t2Price);
+      tariffT3PriceEl.value = String(t.t3Price);
+      syncTariffModalVisibility();
+      tariffModal.classList.remove('hidden');
+    }
+    if (tariffSettingsBtn) tariffSettingsBtn.addEventListener('click', openTariffModal);
+    if (tariffCancelBtn) tariffCancelBtn.addEventListener('click', () => tariffModal.classList.add('hidden'));
+    if (tariffTierCountEl) tariffTierCountEl.addEventListener('change', syncTariffModalVisibility);
+    if (tariffSaveBtn) {
+      tariffSaveBtn.addEventListener('click', () => {
+        const next = {
+          currency: tariffCurrencyEl.value === 'USD' ? 'USD' : 'SYP',
+          tierCount: Math.max(1, Math.min(3, Math.round(Number(tariffTierCountEl.value) || 1))),
+          cycleMonths: Math.max(1, Math.min(12, Math.round(Number(tariffCycleMonthsEl.value) || 1))),
+          cycleStartMonth: Math.max(1, Math.min(12, Math.round(Number(tariffCycleStartMonthEl.value) || 1))),
+          t1Limit: Math.max(0, Number(tariffT1LimitEl.value) || 0),
+          t1Price: Math.max(0, Number(tariffT1PriceEl.value) || 0),
+          t2Limit: Math.max(0, Number(tariffT2LimitEl.value) || 0),
+          t2Price: Math.max(0, Number(tariffT2PriceEl.value) || 0),
+          t3Price: Math.max(0, Number(tariffT3PriceEl.value) || 0),
+        };
+        saveTariff(next);
+        tariffModal.classList.add('hidden');
+        if (deyeWorkerUrlInput.value.trim()) loadCustomRangeStats();
+      });
+    }
+
+    function getBillingCycleForDate(ymd, cycleMonths, startMonth) {
+      const [y, m] = ymd.split('-').map(Number);
+      const absM = y * 12 + (m - 1);
+      const anchorOffset = (startMonth - 1);
+      const rel = absM - anchorOffset;
+      const idx = Math.floor(rel / cycleMonths);
+      const startAbsM = anchorOffset + idx * cycleMonths;
+      const endAbsM = startAbsM + cycleMonths - 1;
+      const sy = Math.floor(startAbsM / 12);
+      const sm = (startAbsM % 12) + 1;
+      const ey = Math.floor(endAbsM / 12);
+      const em = (endAbsM % 12) + 1;
+      const lastDay = new Date(ey, em, 0).getDate();
+      const start = `${sy}-${String(sm).padStart(2, '0')}-01`;
+      const end = `${ey}-${String(em).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+      const label = cycleMonths === 1 ? `${sy}/${String(sm).padStart(2, '0')}` : `${sm}-${em}/${ey}`;
+      return { key: `${start}_${end}`, start, end, label };
+    }
+
+    function resolveTierForTotal(cycleTotalKwh, t) {
+      if (t.tierCount <= 1) return { tier: 1, price: Number(t.t1Price || 0) };
+      if (t.tierCount === 2) {
+        return cycleTotalKwh <= Number(t.t1Limit || 0)
+          ? { tier: 1, price: Number(t.t1Price || 0) }
+          : { tier: 2, price: Number(t.t2Price || 0) };
+      }
+      if (cycleTotalKwh <= Number(t.t1Limit || 0)) return { tier: 1, price: Number(t.t1Price || 0) };
+      if (cycleTotalKwh <= Number(t.t2Limit || 0)) return { tier: 2, price: Number(t.t2Price || 0) };
+      return { tier: 3, price: Number(t.t3Price || 0) };
+    }
+
+    async function fetchDailyPeriodItems(url, startAt, endAt) {
+      const res = await fetch(url, {
+        method: 'POST', mode: 'cors', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'report_period', granularity: 2, startAt, endAt }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      return data.items || [];
+    }
+
     async function loadCustomRangeStats() {
       const url = normalizeWorkerUrl(deyeWorkerUrlInput.value);
       if (!url) {
@@ -2769,6 +3018,8 @@
         repRangeProdVal.textContent = '0.00 kWh';
         repRangeConsVal.textContent = '0.00 kWh';
         repRangePurVal.textContent = '0.00 kWh';
+        if (repRangeCostVal) repRangeCostVal.textContent = fmtCurrency(0, loadTariff().currency);
+        if (repRangeCostHint) repRangeCostHint.classList.add('hidden');
         repRangeStatus.classList.add('hidden');
         return;
       }
@@ -2776,14 +3027,8 @@
       repRangeStatus.textContent = 'جاري حساب إحصائيات الفترة...';
       repRangeStatus.classList.remove('hidden');
       try {
-        const res = await fetch(url, {
-          method: 'POST', mode: 'cors', cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'report_period', granularity: 2, startAt: s, endAt: effectiveEnd }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
-        const items = data.items || [];
+        const tariff = loadTariff();
+        const items = await fetchDailyPeriodItems(url, s, effectiveEnd);
         const sum = items.reduce((acc, it) => ({
           gen: acc.gen + Number(it.generationValue || 0),
           con: acc.con + Number(it.consumptionValue || 0),
@@ -2792,6 +3037,42 @@
         repRangeProdVal.textContent = `${sum.gen.toFixed(2)} kWh`;
         repRangeConsVal.textContent = `${sum.con.toFixed(2)} kWh`;
         repRangePurVal.textContent = `${sum.pur.toFixed(2)} kWh`;
+
+        // Group selected range purchase kWh by billing cycle
+        const cycleMap = new Map();
+        for (const it of items) {
+          if (!it.year || !it.month || !it.day) continue;
+          const d = `${it.year}-${String(it.month).padStart(2, '0')}-${String(it.day).padStart(2, '0')}`;
+          const c = getBillingCycleForDate(d, tariff.cycleMonths, tariff.cycleStartMonth);
+          if (!cycleMap.has(c.key)) cycleMap.set(c.key, { ...c, selectedPur: 0 });
+          cycleMap.get(c.key).selectedPur += Number(it.purchaseValue || 0);
+        }
+
+        let totalCost = 0;
+        const hintParts = [];
+        const cycles = Array.from(cycleMap.values());
+        await Promise.all(cycles.map(async (c) => {
+          const cycleEndClamped = c.end > todayStr ? todayStr : c.end;
+          let cycleTotalPur = c.selectedPur;
+          if (tariff.tierCount > 1 && (s > c.start || effectiveEnd < cycleEndClamped)) {
+            const fullCycleItems = await fetchDailyPeriodItems(url, c.start, cycleEndClamped);
+            cycleTotalPur = fullCycleItems.reduce((acc, it) => acc + Number(it.purchaseValue || 0), 0);
+          }
+          const { tier, price } = resolveTierForTotal(cycleTotalPur, tariff);
+          totalCost += c.selectedPur * price;
+          const sym = tariff.currency === 'USD' ? '$' : 'ل.س';
+          hintParts.push(`دورة ${c.label}: ${cycleTotalPur.toFixed(1)} kWh (شريحة ${tier} × ${price} ${sym})`);
+        }));
+
+        if (repRangeCostVal) repRangeCostVal.textContent = fmtCurrency(totalCost, tariff.currency);
+        if (repRangeCostHint) {
+          if (hintParts.length) {
+            repRangeCostHint.textContent = hintParts.join(' • ');
+            repRangeCostHint.classList.remove('hidden');
+          } else {
+            repRangeCostHint.classList.add('hidden');
+          }
+        }
         repRangeStatus.classList.add('hidden');
       } catch (err) {
         repRangeStatus.textContent = err.message || 'تعذر جلب إحصائيات الفترة.';
@@ -2840,54 +3121,160 @@
         else if (repLastPeriodItems.length) renderPeriodBarChart(repLastPeriodItems);
       });
     });
+    function applyRepZoomAnchored(nextZoom, anchorClientX = null) {
+      const clamped = Math.max(1, Math.min(5, Math.round(nextZoom * 10) / 10));
+      const rect = repChartWrap.getBoundingClientRect();
+      const offsetX = anchorClientX !== null ? (anchorClientX - rect.left) : (rect.width / 2);
+      const prevScrollW = repChartWrap.scrollWidth || repChartWrap.clientWidth || 1;
+      const ratio = Math.max(0, Math.min(1, (repChartWrap.scrollLeft + offsetX) / prevScrollW));
+      repZoom = clamped;
+      repZoomResetBtn.textContent = `${repZoom.toFixed(1).replace('.0', '')}x`;
+      if (repMode === 'day' && repLastDayData) {
+        renderDayChart(repLastDayData.points || []);
+      } else {
+        repChartInner.style.width = `${repZoom * 100}%`;
+      }
+      const newScrollW = repChartWrap.scrollWidth || repChartWrap.clientWidth || 1;
+      repChartWrap.scrollLeft = Math.max(0, Math.min(newScrollW - repChartWrap.clientWidth, ratio * newScrollW - offsetX));
+    }
+
     repZoomInBtn.addEventListener('click', () => {
-      repZoom = Math.min(4, repZoom + 1);
-      if (repMode === 'day' && repLastDayData) renderDayChart(repLastDayData.points || []);
+      if (repMode !== 'day') return;
+      applyRepZoomAnchored(repZoom + 1);
     });
     repZoomOutBtn.addEventListener('click', () => {
-      repZoom = Math.max(1, repZoom - 1);
-      if (repMode === 'day' && repLastDayData) renderDayChart(repLastDayData.points || []);
+      if (repMode !== 'day') return;
+      applyRepZoomAnchored(repZoom - 1);
     });
     repZoomResetBtn.addEventListener('click', () => {
       repZoom = 1;
+      repChartWrap.scrollLeft = 0;
       if (repMode === 'day' && repLastDayData) renderDayChart(repLastDayData.points || []);
     });
 
+    // Anchored 2-finger pinch zoom + smooth 1-finger touch scrubbing
     let pinchStartDist = null;
     let pinchStartZoom = 1;
+    let pinchContentRatio = 0.5;
     let pinchTimer = null;
+
+    let scrubTouchId = null;
+    let scrubStartX = 0;
+    let scrubStartY = 0;
+    let scrubMode = 'none'; // 'none' | 'scrub' | 'scroll'
+    let scrubHoldTimer = null;
+
     const touchDist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+    const touchMidX = (t1, t2) => (t1.clientX + t2.clientX) / 2;
+
+    const restorePinchAnchor = (midClientX) => {
+      const rect = repChartWrap.getBoundingClientRect();
+      const offsetX = midClientX - rect.left;
+      const newScrollW = repChartWrap.scrollWidth || repChartWrap.clientWidth || 1;
+      repChartWrap.scrollLeft = Math.max(0, Math.min(newScrollW - repChartWrap.clientWidth, pinchContentRatio * newScrollW - offsetX));
+    };
 
     repChartWrap.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 2 && repMode === 'day') {
-        pinchStartDist = touchDist(e.touches[0], e.touches[1]);
+      if (repMode !== 'day') return;
+      if (e.touches.length === 2) {
+        if (scrubHoldTimer) { clearTimeout(scrubHoldTimer); scrubHoldTimer = null; }
+        scrubTouchId = null;
+        scrubMode = 'none';
+        const t1 = e.touches[0], t2 = e.touches[1];
+        pinchStartDist = touchDist(t1, t2);
         pinchStartZoom = repZoom;
+        const rect = repChartWrap.getBoundingClientRect();
+        const midX = touchMidX(t1, t2);
+        const offsetX = midX - rect.left;
+        const sw = repChartWrap.scrollWidth || repChartWrap.clientWidth || 1;
+        pinchContentRatio = Math.max(0, Math.min(1, (repChartWrap.scrollLeft + offsetX) / sw));
+        return;
+      }
+      if (e.touches.length === 1 && pinchStartDist === null) {
+        const t = e.touches[0];
+        scrubTouchId = t.identifier;
+        scrubStartX = t.clientX;
+        scrubStartY = t.clientY;
+        scrubMode = 'none';
+        if (typeof window.__repSelectDayPointAtClientX === 'function') {
+          window.__repSelectDayPointAtClientX(t.clientX);
+        }
+        // When zoomed in (>1x), long-press ~180ms switches drag into precise scrubbing instead of panning
+        if (repZoom > 1) {
+          scrubHoldTimer = setTimeout(() => {
+            if (scrubTouchId === t.identifier && scrubMode === 'none') {
+              scrubMode = 'scrub';
+            }
+          }, 180);
+        }
       }
     }, { passive: true });
 
     repChartWrap.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 2 && pinchStartDist && repMode === 'day') {
+      if (repMode !== 'day') return;
+      if (e.touches.length === 2 && pinchStartDist) {
         e.preventDefault();
-        const ratio = touchDist(e.touches[0], e.touches[1]) / pinchStartDist;
+        const t1 = e.touches[0], t2 = e.touches[1];
+        const midX = touchMidX(t1, t2);
+        const ratio = touchDist(t1, t2) / pinchStartDist;
         const nextZoom = Math.max(1, Math.min(5, Math.round(pinchStartZoom * ratio * 10) / 10));
         if (nextZoom !== repZoom) {
           repZoom = nextZoom;
           repZoomResetBtn.textContent = `${repZoom.toFixed(1).replace('.0', '')}x`;
           repChartInner.style.width = `${repZoom * 100}%`;
+          restorePinchAnchor(midX);
           clearTimeout(pinchTimer);
           pinchTimer = setTimeout(() => {
-            if (repLastDayData) renderDayChart(repLastDayData.points || []);
-          }, 60);
+            if (repLastDayData) {
+              renderDayChart(repLastDayData.points || []);
+              restorePinchAnchor(midX);
+            }
+          }, 80);
+        } else {
+          restorePinchAnchor(midX);
+        }
+        return;
+      }
+      if (e.touches.length === 1 && scrubTouchId !== null && pinchStartDist === null) {
+        const t = e.touches[0];
+        if (t.identifier !== scrubTouchId) return;
+        const dx = Math.abs(t.clientX - scrubStartX);
+        const dy = Math.abs(t.clientY - scrubStartY);
+        if (scrubMode === 'none' && (dx > 6 || dy > 6)) {
+          if (scrubHoldTimer) { clearTimeout(scrubHoldTimer); scrubHoldTimer = null; }
+          if (repZoom <= 1 && dx >= dy) {
+            scrubMode = 'scrub';
+          } else {
+            scrubMode = 'scroll';
+          }
+        }
+        if (scrubMode === 'scrub') {
+          e.preventDefault();
+          if (typeof window.__repSelectDayPointAtClientX === 'function') {
+            window.__repSelectDayPointAtClientX(t.clientX);
+          }
         }
       }
     }, { passive: false });
 
-    repChartWrap.addEventListener('touchend', () => {
-      if (pinchStartDist !== null) {
+    const endTouchInteraction = (e) => {
+      if (scrubHoldTimer) { clearTimeout(scrubHoldTimer); scrubHoldTimer = null; }
+      if (pinchStartDist !== null && (!e.touches || e.touches.length < 2)) {
+        const lastMidX = (e.changedTouches && e.changedTouches.length) ? e.changedTouches[0].clientX : null;
         pinchStartDist = null;
-        if (repMode === 'day' && repLastDayData) renderDayChart(repLastDayData.points || []);
+        if (repMode === 'day' && repLastDayData) {
+          renderDayChart(repLastDayData.points || []);
+          if (lastMidX !== null) restorePinchAnchor(lastMidX);
+        }
       }
-    }, { passive: true });
+      if (!e.touches || e.touches.length === 0) {
+        scrubTouchId = null;
+        scrubMode = 'none';
+      }
+    };
+    repChartWrap.addEventListener('touchend', endTouchInteraction, { passive: true });
+    repChartWrap.addEventListener('touchcancel', endTouchInteraction, { passive: true });
+
     repRangeFetchBtn.addEventListener('click', loadCustomRangeStats);
     document.querySelectorAll('.rep-range-preset').forEach((btn) => {
       btn.addEventListener('click', () => {
