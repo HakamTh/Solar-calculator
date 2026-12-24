@@ -300,18 +300,12 @@
     .discharge-orange-text { color: #ea580c !important; }
     body.dark .discharge-orange-text { color: #fb923c !important; }
     .below-min-box {
-      background-color: #b91c1c !important;
-      border-color: #fca5a5 !important;
-      color: #ffffff !important;
+      color: #991b1b !important;
       font-weight: 800 !important;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
     }
     .below-min-range {
-      background-color: #b91c1c !important;
-      color: #ffffff !important;
-      padding: 0.15rem 0.5rem !important;
-      border-radius: 0.5rem !important;
-      border: 1px solid #fca5a5 !important;
+      color: #991b1b !important;
+      font-weight: 800 !important;
     }
     #gridAmpErr { color: #dc2626 !important; }
     body.dark #gridAmpErr { color: #f87171 !important; }
@@ -2736,6 +2730,12 @@
         const y = padT + (ch * i) / 4;
         svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" />`;
       }
+      const minPxPerLabel = repTimeFmt === '12' ? 60 : 48;
+      const tickCandidates = [15, 30, 60, 180, 360];
+      let tickStepMin = 360;
+      for (const cand of tickCandidates) {
+        if (cw / (1440 / cand) >= minPxPerLabel) { tickStepMin = cand; break; }
+      }
       const gridStepMin = Math.max(60, tickStepMin);
       for (let min = 0; min <= 1440; min += gridStepMin) {
         const x = padL + (cw * min) / 1440;
@@ -2749,12 +2749,6 @@
       svg += `<text x="${padL}" y="${padT - 5}" text-anchor="start">kW</text>`;
       svg += `<text x="${W - padR + 4}" y="${padT + 4}" text-anchor="start">100%</text>`;
       svg += `<text x="${W - padR + 4}" y="${padT + ch}" text-anchor="start">0%</text>`;
-      const minPxPerLabel = repTimeFmt === '12' ? 60 : 48;
-      const tickCandidates = [15, 30, 60, 180, 360];
-      let tickStepMin = 360;
-      for (const cand of tickCandidates) {
-        if (cw / (1440 / cand) >= minPxPerLabel) { tickStepMin = cand; break; }
-      }
       for (let min = 0; min <= 1440; min += tickStepMin) {
         const x = padL + (cw * min) / 1440;
         const h = Math.floor(min / 60);
