@@ -295,6 +295,14 @@
     body.dark #tariffModal .bg-slate-50\/70 { background-color: rgba(15, 23, 42, 0.55); border-color: #334155; }
     body.dark #tariffSettingsBtn { background-color: #1e293b; border-color: #334155; color: #cbd5e1; }
     body.dark #repRangeCostVal { color: #34d399; }
+    .warn-red-text { color: #dc2626 !important; }
+    body.dark .warn-red-text { color: #f87171 !important; }
+    #gridAmpErr { color: #dc2626 !important; }
+    body.dark #gridAmpErr { color: #f87171 !important; }
+    .app-footer { text-align: center; padding: 1rem 0.75rem 1.5rem; font-size: 0.72rem; line-height: 1.7; color: #64748b; }
+    body.dark .app-footer { color: #94a3b8; }
+    body.dark #aboutInfoBtn { background-color: #1e293b; border-color: #334155; color: #cbd5e1; }
+    body.dark #repTimeFmtBtn { background-color: #1e293b; border-color: #334155; color: #cbd5e1; }
     .rep-range-icon { width: 20px; height: 20px; flex-shrink: 0; display: block; }
     .main-tab-btn.active { background-color: #ffffff; color: #059669; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
     body.dark .main-tabs { background-color: #1e293b; border: 1px solid #334155; }
@@ -436,6 +444,7 @@
         <button id="fontSizeBtn" type="button" aria-label="تغيير حجم الخط" title="تغيير حجم الخط (عادي / متوسط / كبير)" class="h-9 px-2.5 flex items-center justify-center text-xs font-extrabold text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl transition">
           <span id="fontSizeLabel">أ+</span>
         </button>
+        <button id="aboutInfoBtn" type="button" aria-label="حول التطبيق" title="حول التطبيق والمطور" class="w-9 h-9 flex items-center justify-center text-sm font-extrabold text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl transition">i</button>
         <button id="themeToggleBtn" type="button" aria-label="تبديل المظهر" title="تبديل المظهر (ليلي / نهاري)" class="w-9 h-9 flex items-center justify-center text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl transition">
           <svg id="iconMoon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
@@ -884,6 +893,7 @@
               <button id="repZoomResetBtn" type="button" title="إعادة الضبط" class="px-2 py-1 text-[11px] font-extrabold text-emerald-700 tabular-nums">1x</button>
               <button id="repZoomInBtn" type="button" title="تكبير" class="px-2 py-1 text-xs font-extrabold text-slate-600 hover:text-slate-900">+</button>
             </div>
+            <button id="repTimeFmtBtn" type="button" title="التبديل بين نظام 24 ساعة و12 ساعة" class="px-2 py-1.5 rounded-xl text-[11px] font-extrabold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 tabular-nums">24h</button>
             <button id="repFilterBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center gap-1">
               <svg width="14" height="14" style="width:14px;height:14px;flex-shrink:0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18l-7 8v6l-4 2v-8L3 4z"/></svg>
               <span>فلتر</span>
@@ -1081,12 +1091,31 @@
     </div>
   </div>
 
+  <footer class="app-footer">
+    <div>تم التطوير بواسطة <strong dir="ltr" class="inline-block font-extrabold">Hakam Thabet</strong></div>
+    <div>جميع الحقوق محفوظة © 2026</div>
+  </footer>
+
+  <!-- About / Developer Info Modal -->
+  <div id="aboutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+    <div class="modal-card" style="max-width: 360px; text-align: center;">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center mx-auto mb-3 text-xl font-extrabold">⚡</div>
+      <h3 id="aboutModalTitle" class="text-base font-extrabold text-slate-900 mb-1">حاسبة شحن البطارية الشمسية</h3>
+      <p class="text-xs font-bold text-slate-500 mb-3">الإصدار <span dir="ltr" class="tabular-nums">v14.2</span></p>
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-1 mb-4">
+        <div class="font-bold text-slate-700">تم التطوير بواسطة <strong dir="ltr" class="inline-block font-extrabold text-slate-900">Hakam Thabet</strong></div>
+        <div class="text-slate-500">جميع الحقوق محفوظة © 2026</div>
+      </div>
+      <button id="aboutCloseBtn" type="button" class="deye-btn px-5 py-2 rounded-xl text-xs">إغلاق</button>
+    </div>
+  </div>
+
   <!-- Electricity Tariff Settings Modal -->
   <div id="tariffModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tariffModalTitle">
     <div class="modal-card" style="max-width: 440px;">
       <h3 id="tariffModalTitle" class="text-base font-extrabold text-slate-900 mb-1">إعدادات تكلفة كهرباء الشبكة</h3>
       <p class="text-xs text-slate-500 mb-3 leading-relaxed">
-        يتم حساب كامل كمية الكهرباء المشتراة من الشبكة على سعر الشريحة التي وصل إليها <strong>إجمالي الدورة الكاملة</strong> (وليس بشكل تراكمي). حتى عند اختيار نطاق قصير مثل 15 يوماً، يُفحص إجمالي الدورة لتحديد سعر الكيلوواط.
+        تُحسب الشرائح بشكل <strong>تراكمي</strong>: الكمية الأولى ضمن حد الشريحة 1 تُحسب دائماً بسعرها، والفائض فقط ينتقل لسعر الشريحة التالية. حتى عند اختيار نطاق قصير (مثل 15 يوماً)، يُراعى الاستهلاك التراكمي السابق ضمن نفس الدورة.
       </p>
 
       <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
@@ -1539,6 +1568,7 @@
         barAddedEl.className = 'h-full bg-amber-300 rounded-l-full transition-all duration-300';
         barAddedEl.style.width = `${barAddedWidth}%`;
         batteryRangeLabelEl.textContent = `من ${currentSoc}% إلى ${formatFixed(cappedTargetSoc)}%`;
+        batteryRangeLabelEl.classList.remove('warn-red-text');
 
         if (power > 0 && currentSoc < 100) {
           const neededKwh = ((100 - currentSoc) / 100) * capacity;
@@ -1546,12 +1576,13 @@
           overflowNoticeEl.textContent = rawTargetSoc > 100
             ? `ستمتلئ البطارية (100%) خلال ${formatDurationHuman(hoursToFull)} فقط.`
             : `الوقت اللازم للامتلاء (من ${currentSoc}% إلى 100%): ${formatDurationHuman(hoursToFull)}`;
-          overflowNoticeEl.classList.remove('hidden');
+          overflowNoticeEl.classList.remove('hidden', 'warn-red-text');
         } else if (currentSoc >= 100) {
           overflowNoticeEl.textContent = 'البطارية ممتلئة بالفعل (100%).';
-          overflowNoticeEl.classList.remove('hidden');
+          overflowNoticeEl.classList.remove('hidden', 'warn-red-text');
         } else {
           overflowNoticeEl.classList.add('hidden');
+          overflowNoticeEl.classList.remove('warn-red-text');
         }
       } else {
         const rawTargetSoc = currentSoc - pctDelta;
@@ -1566,15 +1597,22 @@
         if (power > 0 && currentSoc > minDischargeSoc) {
           const availableKwh = ((currentSoc - minDischargeSoc) / 100) * capacity;
           const hoursToMin = availableKwh / power;
-          overflowNoticeEl.textContent = rawTargetSoc < minDischargeSoc
+          const isBelowMin = rawTargetSoc < minDischargeSoc;
+          overflowNoticeEl.textContent = isBelowMin
             ? `ستصل البطارية للحد الأدنى (${minDischargeSoc}%) خلال ${formatDurationHuman(hoursToMin)} فقط.`
             : `الوقت المتبقي للوصول (من ${currentSoc}% إلى ${minDischargeSoc}%): ${formatDurationHuman(hoursToMin)}`;
           overflowNoticeEl.classList.remove('hidden');
+          overflowNoticeEl.classList.toggle('warn-red-text', isBelowMin);
+          batteryRangeLabelEl.classList.toggle('warn-red-text', isBelowMin);
         } else if (currentSoc <= minDischargeSoc) {
           overflowNoticeEl.textContent = `البطارية عند الحد الأدنى للتفريغ (${minDischargeSoc}%) أو أقل.`;
           overflowNoticeEl.classList.remove('hidden');
+          overflowNoticeEl.classList.add('warn-red-text');
+          batteryRangeLabelEl.classList.add('warn-red-text');
         } else {
           overflowNoticeEl.classList.add('hidden');
+          overflowNoticeEl.classList.remove('warn-red-text');
+          batteryRangeLabelEl.classList.remove('warn-red-text');
         }
       }
 
@@ -1894,9 +1932,13 @@
 
     function showDeyeStatus(msg, isError = false) {
       deyeStatusText.textContent = msg;
-      deyeStatusText.className = isError
-        ? 'text-sm text-rose-700 font-bold mt-2'
-        : 'text-base text-emerald-700 font-extrabold mt-2';
+      if (isError === true || isError === 'error') {
+        deyeStatusText.className = 'text-sm font-bold mt-2 warn-red-text';
+      } else if (isError === 'discharge') {
+        deyeStatusText.className = 'text-base font-extrabold mt-2 warn-red-text';
+      } else {
+        deyeStatusText.className = 'text-base text-emerald-700 font-extrabold mt-2';
+      }
     }
 
     try {
@@ -2190,7 +2232,7 @@
         } else {
           deyeTimeBadge.classList.add('hidden');
         }
-        showDeyeStatus(`البطارية الآن: ${soc}%${powerNote}`);
+        showDeyeStatus(`البطارية الآن: ${soc}%${powerNote}`, powerNote.includes('التفريغ') ? 'discharge' : false);
         renderPowerFlow(lastDeyeData);
       } catch (err) {
         deyeTimeBadge.classList.add('hidden');
@@ -2608,6 +2650,36 @@
       repFromBatVal.textContent = `${fromBat.toFixed(2)} kWh`;
     }
 
+    // --- 12h / 24h Clock Format Toggle ---
+    let repTimeFmt = '24';
+    try {
+      const savedFmt = localStorage.getItem('solar_calc_time_fmt_v1');
+      if (savedFmt === '12' || savedFmt === '24') repTimeFmt = savedFmt;
+    } catch (e) {}
+    const repTimeFmtBtn = document.getElementById('repTimeFmtBtn');
+    function syncTimeFmtBtn() {
+      if (repTimeFmtBtn) repTimeFmtBtn.textContent = repTimeFmt === '12' ? '12h' : '24h';
+    }
+    syncTimeFmtBtn();
+    function fmtClockHm(hours24, minutes = 0, compactHour = false) {
+      const h24 = ((Math.floor(hours24) % 24) + 24) % 24;
+      const m = Math.floor(minutes) % 60;
+      if (repTimeFmt === '12') {
+        const suffix = h24 >= 12 ? 'م' : 'ص';
+        const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+        return compactHour && m === 0 ? `${h12} ${suffix}` : `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+      }
+      return `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+    if (repTimeFmtBtn) {
+      repTimeFmtBtn.addEventListener('click', () => {
+        repTimeFmt = repTimeFmt === '24' ? '12' : '24';
+        try { localStorage.setItem('solar_calc_time_fmt_v1', repTimeFmt); } catch (e) {}
+        syncTimeFmtBtn();
+        rerenderActiveRepChart();
+      });
+    }
+
     function renderDayChart(points) {
       repChartInner.style.width = `${repZoom * 100}%`;
       repZoomResetBtn.textContent = `${repZoom}x`;
@@ -2643,9 +2715,10 @@
         const y = padT + (ch * i) / 4;
         svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" />`;
       }
-      for (let h = 0; h <= 24; h += 6) {
-        const x = padL + (cw * h) / 24;
-        svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + ch}" />`;
+      const gridStepMin = repZoom >= 4 ? 60 : (repZoom >= 2.5 ? 120 : (repZoom >= 1.5 ? 180 : 360));
+      for (let min = 0; min <= 1440; min += gridStepMin) {
+        const x = padL + (cw * min) / 1440;
+        svg += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + ch}" />`;
       }
       svg += `</g>`;
 
@@ -2655,10 +2728,14 @@
       svg += `<text x="${padL}" y="${padT - 5}" text-anchor="start">kW</text>`;
       svg += `<text x="${W - padR + 4}" y="${padT + 4}" text-anchor="start">100%</text>`;
       svg += `<text x="${W - padR + 4}" y="${padT + ch}" text-anchor="start">0%</text>`;
-      [0, 6, 12, 18, 24].forEach((h) => {
-        const x = padL + (cw * h) / 24;
-        svg += `<text x="${x}" y="${H - 6}" text-anchor="middle">${String(h).padStart(2, '0')}:00</text>`;
-      });
+      const tickStepMin = repZoom >= 4 ? 15 : (repZoom >= 2.5 ? 60 : (repZoom >= 1.5 ? 180 : 360));
+      for (let min = 0; min <= 1440; min += tickStepMin) {
+        const x = padL + (cw * min) / 1440;
+        const h = Math.floor(min / 60);
+        const mm = min % 60;
+        const label = min === 1440 ? (repTimeFmt === '12' ? '12 ص' : '24:00') : fmtClockHm(h, mm, tickStepMin >= 60);
+        svg += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle">${label}</text>`;
+      }
       svg += `</g>`;
 
       if (points.length) {
@@ -2702,7 +2779,7 @@
 
       if (lastPt && repSelectedTime) {
         const ldt = new Date(lastPt.t * 1000);
-        repSelectedTime.textContent = `آخر قراءة: ${String(ldt.getHours()).padStart(2, '0')}:${String(ldt.getMinutes()).padStart(2, '0')}`;
+        repSelectedTime.textContent = `آخر قراءة: ${fmtClockHm(ldt.getHours(), ldt.getMinutes())}`;
       }
 
       const selectDayPointAtClientX = (clientX) => {
@@ -2732,7 +2809,7 @@
         setDot('repDotSun', repSeriesVisible.sun, yForW(best.gen));
 
         const dt = new Date(best.t * 1000);
-        const hm = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+        const hm = fmtClockHm(dt.getHours(), dt.getMinutes());
         if (repSelectedTime) repSelectedTime.textContent = `الساعة ${hm}`;
         repLegCon.textContent = fmtPowerShort(best.con);
         repLegPur.textContent = fmtPowerShort(best.pur);
@@ -2758,9 +2835,21 @@
       };
     }
 
-    function renderPeriodBarChart(items) {
-      repChartInner.style.width = '100%';
-      const W = Math.max(340, repChartWrap.clientWidth);
+    function sortPeriodItems(items) {
+      return [...(items || [])].sort((a, b) => {
+        const ya = Number(a.year || 0), yb = Number(b.year || 0);
+        if (ya !== yb) return ya - yb;
+        const ma = Number(a.month || 0), mb = Number(b.month || 0);
+        if (ma !== mb) return ma - mb;
+        return Number(a.day || 0) - Number(b.day || 0);
+      });
+    }
+
+    function renderPeriodBarChart(rawItems) {
+      const items = sortPeriodItems(rawItems);
+      repChartInner.style.width = `${repZoom * 100}%`;
+      repZoomResetBtn.textContent = `${repZoom.toFixed(1).replace('.0', '')}x`;
+      const W = Math.max(340, repChartWrap.clientWidth * repZoom);
       const H = 240;
       const padL = 36, padR = 14, padT = 18, padB = 26;
       const cw = W - padL - padR;
@@ -2792,10 +2881,13 @@
       if (repSeriesVisible.sun) seriesList.push({ key: 'generationValue', color: '#1d4ed8' });
       if (repSeriesVisible.con) seriesList.push({ key: 'consumptionValue', color: '#ef4444' });
       if (repSeriesVisible.pur) seriesList.push({ key: 'purchaseValue', color: '#eab308' });
-      const barW = Math.max(2, Math.min(10, (slotW * 0.72) / Math.max(1, seriesList.length)));
+      const barW = Math.max(2, Math.min(18, (slotW * 0.72) / Math.max(1, seriesList.length)));
+
+      // Dynamic tick spacing for Month view based on zoom level
+      const monthTickStep = repZoom >= 3 ? 1 : (repZoom >= 1.8 ? 3 : 5);
 
       items.forEach((it, idx) => {
-        const gx = padL + idx * slotW + slotW * 0.14;
+        const gx = padL + idx * slotW + (slotW - barW * seriesList.length) / 2;
         seriesList.forEach((s, si) => {
           const val = Math.max(0, Number(it[s.key] || 0));
           const bh = (val / maxKwh) * ch;
@@ -2804,25 +2896,69 @@
           svg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="1.5" fill="${s.color}" />`;
         });
         const lbl = repMode === 'month' ? String(it.day || (idx + 1)) : String(it.month || (idx + 1));
-        if (n <= 12 || idx % 5 === 0 || idx === n - 1) {
+        const showTick = repMode === 'year'
+          ? true
+          : (monthTickStep === 1 || idx === 0 || idx === n - 1 || Number(it.day || (idx + 1)) % monthTickStep === 0);
+        if (showTick) {
           svg += `<text x="${(padL + (idx + 0.5) * slotW).toFixed(1)}" y="${H - 6}" fill="#64748b" font-size="10" font-weight="700" text-anchor="middle">${lbl}</text>`;
         }
       });
 
+      svg += `<line id="repCrosshair" x1="-10" y1="${padT}" x2="-10" y2="${padT + ch}" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3,2" class="hidden" />`;
+      svg += `<circle id="repDotSun" cx="-10" cy="-10" r="3.5" fill="#1d4ed8" stroke="#fff" stroke-width="1.2" class="hidden" />`;
+      svg += `<circle id="repDotCon" cx="-10" cy="-10" r="3.5" fill="#ef4444" stroke="#fff" stroke-width="1.2" class="hidden" />`;
+      svg += `<circle id="repDotPur" cx="-10" cy="-10" r="3.5" fill="#eab308" stroke="#fff" stroke-width="1.2" class="hidden" />`;
+
       repChartSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
       repChartSvg.innerHTML = svg;
-      repChartSvg.onpointerdown = repChartSvg.onpointermove = (ev) => {
+
+      const selectPeriodAtClientX = (clientX) => {
         if (!items.length) return;
         const rect = repChartSvg.getBoundingClientRect();
-        const relX = ((ev.clientX - rect.left) / rect.width) * W;
+        const relX = ((clientX - rect.left) / rect.width) * W;
         const idx = Math.max(0, Math.min(items.length - 1, Math.floor((relX - padL) / slotW)));
         const it = items[idx];
-        const tag = repMode === 'month' ? `${it.year}/${String(it.month).padStart(2,'0')}/${String(it.day).padStart(2,'0')}` : `${it.year}/${String(it.month).padStart(2,'0')}`;
-        if (repSelectedTime) repSelectedTime.textContent = tag;
+        const centerX = padL + (idx + 0.5) * slotW;
+        const chLine = document.getElementById('repCrosshair');
+        if (chLine) { chLine.setAttribute('x1', centerX.toFixed(1)); chLine.setAttribute('x2', centerX.toFixed(1)); chLine.classList.remove('hidden'); }
+        const setDot = (id, show, val) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (!show) { el.classList.add('hidden'); return; }
+          const cy = padT + ch - (Math.max(0, Number(val || 0)) / maxKwh) * ch;
+          el.setAttribute('cx', centerX.toFixed(1));
+          el.setAttribute('cy', cy.toFixed(1));
+          el.classList.remove('hidden');
+        };
+        setDot('repDotSun', repSeriesVisible.sun, it.generationValue);
+        setDot('repDotCon', repSeriesVisible.con, it.consumptionValue);
+        setDot('repDotPur', repSeriesVisible.pur, it.purchaseValue);
+
+        const tag = repMode === 'month'
+          ? `${it.year}/${String(it.month).padStart(2,'0')}/${String(it.day).padStart(2,'0')}`
+          : `${it.year}/${String(it.month).padStart(2,'0')}`;
+        if (repSelectedTime) {
+          repSelectedTime.textContent = window.__repDesktopLocked ? `${tag} (مثبّت)` : tag;
+        }
+        repLegSun.textContent = `${Number(it.generationValue || 0).toFixed(2)} kWh`;
         repLegCon.textContent = `${Number(it.consumptionValue || 0).toFixed(2)} kWh`;
         repLegPur.textContent = `${Number(it.purchaseValue || 0).toFixed(2)} kWh`;
         repLegSoc.textContent = '--';
-        repLegSun.textContent = `${Number(it.generationValue || 0).toFixed(2)} kWh`;
+      };
+
+      window.__repSelectDayPointAtClientX = selectPeriodAtClientX;
+      window.__repDesktopLocked = false;
+
+      repChartSvg.onpointerdown = (ev) => {
+        if (ev.pointerType === 'touch') return;
+        if (ev.button !== 0) return;
+        window.__repDesktopLocked = !window.__repDesktopLocked;
+        selectPeriodAtClientX(ev.clientX);
+      };
+      repChartSvg.onpointermove = (ev) => {
+        if (ev.pointerType === 'touch') return;
+        if (window.__repDesktopLocked) return;
+        selectPeriodAtClientX(ev.clientX);
       };
     }
 
@@ -3007,16 +3143,28 @@
       return { key: `${start}_${end}`, start, end, label };
     }
 
-    function resolveTierForTotal(cycleTotalKwh, t) {
-      if (t.tierCount <= 1) return { tier: 1, price: Number(t.t1Price || 0) };
+    function calcCumulativeCost(kwh, t) {
+      const x = Math.max(0, Number(kwh || 0));
+      const p1 = Number(t.t1Price || 0);
+      const p2 = Number(t.t2Price || 0);
+      const p3 = Number(t.t3Price || 0);
+      const l1 = Math.max(0, Number(t.t1Limit || 0));
+      const l2 = Math.max(l1, Number(t.t2Limit || 0));
+      if (t.tierCount <= 1) return x * p1;
       if (t.tierCount === 2) {
-        return cycleTotalKwh <= Number(t.t1Limit || 0)
-          ? { tier: 1, price: Number(t.t1Price || 0) }
-          : { tier: 2, price: Number(t.t2Price || 0) };
+        return x <= l1 ? x * p1 : (l1 * p1 + (x - l1) * p2);
       }
-      if (cycleTotalKwh <= Number(t.t1Limit || 0)) return { tier: 1, price: Number(t.t1Price || 0) };
-      if (cycleTotalKwh <= Number(t.t2Limit || 0)) return { tier: 2, price: Number(t.t2Price || 0) };
-      return { tier: 3, price: Number(t.t3Price || 0) };
+      if (x <= l1) return x * p1;
+      if (x <= l2) return l1 * p1 + (x - l1) * p2;
+      return l1 * p1 + (l2 - l1) * p2 + (x - l2) * p3;
+    }
+
+    function resolveTierLabelForTotal(cycleTotalKwh, t) {
+      const l1 = Math.max(0, Number(t.t1Limit || 0));
+      const l2 = Math.max(l1, Number(t.t2Limit || 0));
+      if (t.tierCount <= 1 || cycleTotalKwh <= l1) return 1;
+      if (t.tierCount === 2 || cycleTotalKwh <= l2) return 2;
+      return 3;
     }
 
     async function fetchDailyPeriodItems(url, startAt, endAt) {
@@ -3084,15 +3232,35 @@
         const cycles = Array.from(cycleMap.values());
         await Promise.all(cycles.map(async (c) => {
           const cycleEndClamped = c.end > todayStr ? todayStr : c.end;
-          let cycleTotalPur = c.selectedPur;
-          if (tariff.tierCount > 1 && (s > c.start || effectiveEnd < cycleEndClamped)) {
-            const fullCycleItems = await fetchDailyPeriodItems(url, c.start, cycleEndClamped);
-            cycleTotalPur = fullCycleItems.reduce((acc, it) => acc + Number(it.purchaseValue || 0), 0);
+          let cycleItems = items.filter((it) => {
+            if (!it.year || !it.month || !it.day) return false;
+            const d = `${it.year}-${String(it.month).padStart(2, '0')}-${String(it.day).padStart(2, '0')}`;
+            return d >= c.start && d <= c.end;
+          });
+          if (tariff.tierCount > 1 && s > c.start) {
+            cycleItems = await fetchDailyPeriodItems(url, c.start, cycleEndClamped);
           }
-          const { tier, price } = resolveTierForTotal(cycleTotalPur, tariff);
-          totalCost += c.selectedPur * price;
-          const sym = tariff.currency === 'USD' ? '$' : 'ل.س';
-          hintParts.push(`دورة ${c.label}: <span dir="ltr" class="inline-block tabular-nums">${cycleTotalPur.toFixed(1)} kWh</span> (شريحة ${tier} × ${price} ${sym})`);
+          cycleItems.sort((a, b) => {
+            const ka = `${a.year}-${String(a.month).padStart(2,'0')}-${String(a.day).padStart(2,'0')}`;
+            const kb = `${b.year}-${String(b.month).padStart(2,'0')}-${String(b.day).padStart(2,'0')}`;
+            return ka.localeCompare(kb);
+          });
+          let runningKwh = 0;
+          let cycleCostInRange = 0;
+          for (const it of cycleItems) {
+            if (!it.year || !it.month || !it.day) continue;
+            const d = `${it.year}-${String(it.month).padStart(2, '0')}-${String(it.day).padStart(2, '0')}`;
+            const p = Math.max(0, Number(it.purchaseValue || 0));
+            const prevCost = calcCumulativeCost(runningKwh, tariff);
+            const nextCost = calcCumulativeCost(runningKwh + p, tariff);
+            if (d >= s && d <= effectiveEnd) {
+              cycleCostInRange += (nextCost - prevCost);
+            }
+            runningKwh += p;
+          }
+          totalCost += cycleCostInRange;
+          const reachedTier = resolveTierLabelForTotal(runningKwh, tariff);
+          hintParts.push(`دورة ${c.label}: <span dir="ltr" class="inline-block tabular-nums">${runningKwh.toFixed(1)} kWh</span> (تراكمي • حتى شريحة ${reachedTier})`);
         }));
 
         if (repRangeCostVal) repRangeCostVal.textContent = fmtCurrency(totalCost, tariff.currency);
@@ -3148,10 +3316,16 @@
     document.querySelectorAll('.rep-series-chk').forEach((chk) => {
       chk.addEventListener('change', () => {
         repSeriesVisible[chk.dataset.series] = chk.checked;
-        if (repMode === 'day' && repLastDayData) renderDayChart(repLastDayData.points || []);
-        else if (repLastPeriodItems.length) renderPeriodBarChart(repLastPeriodItems);
+        rerenderActiveRepChart();
       });
     });
+    function rerenderActiveRepChart() {
+      if (repMode === 'day' && repLastDayData) {
+        renderDayChart(repLastDayData.points || []);
+      } else if (repMode !== 'day' && repLastPeriodItems) {
+        renderPeriodBarChart(repLastPeriodItems);
+      }
+    }
     function applyRepZoomAnchored(nextZoom, anchorClientX = null) {
       const clamped = Math.max(1, Math.min(5, Math.round(nextZoom * 10) / 10));
       const rect = repChartWrap.getBoundingClientRect();
@@ -3160,25 +3334,18 @@
       const ratio = Math.max(0, Math.min(1, (repChartWrap.scrollLeft + offsetX) / prevScrollW));
       repZoom = clamped;
       repZoomResetBtn.textContent = `${repZoom.toFixed(1).replace('.0', '')}x`;
-      if (repMode === 'day' && repLastDayData) {
-        renderDayChart(repLastDayData.points || []);
-      } else {
-        repChartInner.style.width = `${repZoom * 100}%`;
-      }
+      rerenderActiveRepChart();
       const newScrollW = repChartWrap.scrollWidth || repChartWrap.clientWidth || 1;
       repChartWrap.scrollLeft = Math.max(0, Math.min(newScrollW - repChartWrap.clientWidth, ratio * newScrollW - offsetX));
     }
 
     repZoomInBtn.addEventListener('click', () => {
-      if (repMode !== 'day') return;
       applyRepZoomAnchored(repZoom + 1);
     });
     repZoomOutBtn.addEventListener('click', () => {
-      if (repMode !== 'day') return;
       applyRepZoomAnchored(repZoom - 1);
     });
     repChartWrap.addEventListener('wheel', (ev) => {
-      if (repMode !== 'day') return;
       ev.preventDefault();
       const step = ev.deltaY < 0 ? 0.5 : -0.5;
       applyRepZoomAnchored(repZoom + step, ev.clientX);
@@ -3187,7 +3354,7 @@
     repZoomResetBtn.addEventListener('click', () => {
       repZoom = 1;
       repChartWrap.scrollLeft = 0;
-      if (repMode === 'day' && repLastDayData) renderDayChart(repLastDayData.points || []);
+      rerenderActiveRepChart();
     });
 
     // Anchored 2-finger pinch zoom + smooth 1-finger touch scrubbing
@@ -3213,7 +3380,6 @@
     };
 
     repChartWrap.addEventListener('touchstart', (e) => {
-      if (repMode !== 'day') return;
       if (e.touches.length === 2) {
         if (scrubHoldTimer) { clearTimeout(scrubHoldTimer); scrubHoldTimer = null; }
         scrubTouchId = null;
@@ -3249,7 +3415,6 @@
     }, { passive: true });
 
     repChartWrap.addEventListener('touchmove', (e) => {
-      if (repMode !== 'day') return;
       if (e.touches.length === 2 && pinchStartDist) {
         e.preventDefault();
         const t1 = e.touches[0], t2 = e.touches[1];
@@ -3263,10 +3428,8 @@
           restorePinchAnchor(midX);
           clearTimeout(pinchTimer);
           pinchTimer = setTimeout(() => {
-            if (repLastDayData) {
-              renderDayChart(repLastDayData.points || []);
-              restorePinchAnchor(midX);
-            }
+            rerenderActiveRepChart();
+            restorePinchAnchor(midX);
           }, 80);
         } else {
           restorePinchAnchor(midX);
@@ -3300,10 +3463,8 @@
       if (pinchStartDist !== null && (!e.touches || e.touches.length < 2)) {
         const lastMidX = (e.changedTouches && e.changedTouches.length) ? e.changedTouches[0].clientX : null;
         pinchStartDist = null;
-        if (repMode === 'day' && repLastDayData) {
-          renderDayChart(repLastDayData.points || []);
-          if (lastMidX !== null) restorePinchAnchor(lastMidX);
-        }
+        rerenderActiveRepChart();
+        if (lastMidX !== null) restorePinchAnchor(lastMidX);
       }
       if (!e.touches || e.touches.length === 0) {
         scrubTouchId = null;
@@ -3339,6 +3500,22 @@
         }
       });
     });
+
+    // About / Developer Info Modal
+    const aboutInfoBtn = document.getElementById('aboutInfoBtn');
+    const aboutModal = document.getElementById('aboutModal');
+    const aboutCloseBtn = document.getElementById('aboutCloseBtn');
+    if (aboutInfoBtn && aboutModal) {
+      aboutInfoBtn.addEventListener('click', () => aboutModal.classList.remove('hidden'));
+    }
+    if (aboutCloseBtn && aboutModal) {
+      aboutCloseBtn.addEventListener('click', () => aboutModal.classList.add('hidden'));
+    }
+    if (aboutModal) {
+      aboutModal.addEventListener('click', (e) => {
+        if (e.target === aboutModal) aboutModal.classList.add('hidden');
+      });
+    }
   </script>
 </body>
 </html>
