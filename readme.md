@@ -1,6 +1,6 @@
 # حاسبة شحن البطارية الشمسية ومراقبة لأجهزة انفيرتر Deye (Battery Calculator)
 
-Site: https://hakamth.github.io/Solar-calculator/
+الموقع: https://hakamth.github.io/Solar-calculator/
 
 تطبيق ويب تقدمي (PWA) باللغة العربية لحساب زمن شحن وتفريغ بطاريات الطاقة الشمسية، مع لوحة مراقبة حية لتدفق الطاقة، وتقارير يومية وشهرية وسنوية، وحاسبة تكلفة كهرباء الشبكة، والتحكم بأمبير الشحن من الشبكة عبر **Deye Cloud OpenAPI** ووسيط **Cloudflare Worker**.
 
